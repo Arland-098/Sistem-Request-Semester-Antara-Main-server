@@ -2,10 +2,14 @@
 <script>
 $(document).ready(function() {
     var storageKey = 'sa_rules_seen_' + {{ (session.get('login_nonce') or 'default')|tojson }} + '_' + {{ current_user.id|tojson }};
+    var autoShowOnDashboard = {{ (request.endpoint == 'main.index')|tojson }};
     var $modal = $('#saRulesModal');
 
-    if ($modal.length && !sessionStorage.getItem(storageKey)) {
+    if (autoShowOnDashboard && $modal.length && !sessionStorage.getItem(storageKey)) {
         $modal.modal('show');
+        try {
+            sessionStorage.setItem(storageKey, '1');
+        } catch (e) {}
     }
 
     $modal.on('hidden.bs.modal', function() {

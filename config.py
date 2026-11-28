@@ -30,9 +30,19 @@ def normalize_database_url(raw_url: str | None) -> str | None:
 
 
 def _resolve_db_url() -> str | None:
-    return normalize_database_url(
-        os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL')
-    )
+    for env_key in (
+        'DATABASE_URL',
+        'POSTGRES_URL',
+        'POSTGRES_URL_NON_POOLING',
+        'POSTGRES_PRISMA_URL',
+        'STORAGE_URL',
+        'NEON_DATABASE_URL',
+        'SUPABASE_DB_URL',
+    ):
+        val = normalize_database_url(os.environ.get(env_key))
+        if val:
+            return val
+    return None
 
 
 def _resolve_db_path() -> str:

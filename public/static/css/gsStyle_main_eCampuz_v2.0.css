@@ -242,10 +242,6 @@ span.alter-menu-icon { display: block; width: 24px; height: 24px; background: ur
     background-color: #f2f1f1;
     border-top: 1px solid #F4F4F4;
     padding: 0 0 30px 0;
-
-    background-image: url(../img/main/background.jpg) !important;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
 }
 /* == END site body == */
 

@@ -443,3 +443,46 @@ tr.table-common-even td {
         padding: 12px 14px;
     }
 }
+
+/* Override legacy eCampuz theme button/label contrast issues */
+.btn-default,
+.btn-default:visited {
+    color: #212529 !important;
+    background-color: #f4f6f8 !important;
+    border: 1px solid #cbd3da !important;
+}
+.btn-default:hover,
+.btn-default:focus,
+.btn-default:active {
+    color: #111827 !important;
+    background-color: #e2e6ea !important;
+    border-color: #adb5bd !important;
+}
+.btn-default.disabled,
+.btn-default[disabled],
+.btn-default[disabled]:hover,
+.btn-default[disabled]:focus {
+    color: #495057 !important;
+    background-color: #e9ecef !important;
+    border-color: #ced4da !important;
+    opacity: 0.9;
+}
+.btn-link,
+.btn-link:hover,
+.btn-link:focus {
+    color: #1d4ed8 !important;
+}
+.label-default {
+    background-color: #5c6770 !important;
+    color: #ffffff !important;
+}
+.label-warning {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+}
+.alert-warning {
+    background-color: #fff8e1 !important;
+    color: #7c5800 !important;
+    border-color: #fde68a !important;
+}
+
