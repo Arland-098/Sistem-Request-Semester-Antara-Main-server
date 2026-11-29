@@ -148,9 +148,14 @@
             </div>
 
             <!-- 2. FR-12: JADWAL DEFINITIF & DAFTAR MAHASISWA RESMI LUNAS -->
-            <h5 id="roster" style="font-weight:700; color:#212529; margin-top:30px;">
-                2. Jadwal Mengajar Definitif &amp; Daftar Peserta Resmi Lunas (FR-12)
-            </h5>
+            <div class="clearfix" style="margin-top:30px; margin-bottom:8px;">
+                <h5 id="roster" style="font-weight:700; color:#212529; margin:0; display:inline-block;">
+                    2. Jadwal Mengajar Definitif &amp; Daftar Peserta Resmi Lunas (FR-12)
+                </h5>
+                <a href="/dosen/penilaian" class="btn btn-sm btn-primary pull-right" style="font-weight:700;">
+                    <i class="fa fa-pencil"></i> Buka Lembar Penilaian &amp; Kirim Nilai SA &rarr;
+                </a>
+            </div>
             <p class="text-muted" style="font-size:12px; margin-bottom:12px;">
                 Hanya menampilkan mahasiswa pada kelas yang sudah resmi <b>Dibuka / Dispensasi Buka</b> dan telah melunasi tagihan Virtual Account (<b>Terdaftar Resmi</b>).
             </p>
@@ -165,12 +170,13 @@
                             <th>Nama Mahasiswa Peserta Resmi</th>
                             <th>Prodi</th>
                             <th class="text-center">Status Bayar VA</th>
+                            <th class="text-center" style="width: 145px;">Nilai &amp; Kelulusan SA</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% if not official_roster %}
                         <tr>
-                            <td colspan="7" class="text-center text-muted" style="padding:20px;">
+                            <td colspan="8" class="text-center text-muted" style="padding:20px;">
                                 Belum ada mahasiswa peserta resmi yang melunasi tagihan pada kelas definitif Anda.
                             </td>
                         </tr>
@@ -196,6 +202,23 @@
                             <td class="text-center">
                                 <span class="label label-success"><i class="fa fa-check"></i> Lunas (Resmi)</span><br>
                                 <small class="text-muted">{{ r.bank_name }}</small>
+                            </td>
+                            <td class="text-center">
+                                {% if r.final_grade %}
+                                    <span class="grade-pill {% if r.final_grade in ['A', 'A-'] %}grade-a{% elif r.final_grade in ['B+', 'B', 'B-'] %}grade-b{% elif r.final_grade in ['C+', 'C'] %}grade-c{% else %}grade-fail{% endif %}" style="font-size:11.5px; padding:2px 8px;">
+                                        {{ r.final_grade }}
+                                    </span>
+                                    <small style="font-weight:700; color:#212529;">({{ "%.0f"|format(r.numeric_score) if r.numeric_score is not none else '-' }})</small><br>
+                                    {% if r.pass_status == 'Lulus' %}
+                                        <span class="label label-success" style="font-size:10px;">Lulus</span>
+                                    {% else %}
+                                        <span class="label label-danger" style="font-size:10px;">Tidak Lulus</span>
+                                    {% endif %}
+                                {% else %}
+                                    <a href="/dosen/penilaian?course={{ r.course_code }}" class="btn btn-xs btn-default">
+                                        <i class="fa fa-pencil"></i> Input Nilai
+                                    </a>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

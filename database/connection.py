@@ -189,11 +189,12 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
                   OR (table_name = 'courses' AND column_name = 'dispensation_requested')
                   OR (table_name = 'krs_applications' AND column_name = 'preferred_bank')
                   OR (table_name = 'krs_items' AND column_name = 'jenis_pengambilan')
+                  OR (table_name = 'krs_items' AND column_name = 'pass_status')
                   OR (table_name = 'invoices' AND column_name = 'expires_at')
               )
             """
         ).fetchone()['cnt']
-        if col_cnt < 5:
+        if col_cnt < 6:
             return False
 
         cfg_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM system_config").fetchone()['cnt']
@@ -386,6 +387,12 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
         status TEXT NOT NULL DEFAULT 'Aktif',
         jenis_pengambilan TEXT NOT NULL DEFAULT 'Perbaikan Nilai',
         nilai_lama TEXT,
+        numeric_score DOUBLE PRECISION,
+        final_grade TEXT,
+        pass_status TEXT,
+        grade_notes TEXT,
+        graded_by INTEGER REFERENCES users(id),
+        graded_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(application_id, course_id)
     )
@@ -394,6 +401,12 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
         "ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS jenis_pengambilan TEXT DEFAULT 'Perbaikan Nilai'"
     )
     conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS nilai_lama TEXT")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS numeric_score DOUBLE PRECISION")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS final_grade TEXT")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS pass_status TEXT")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS grade_notes TEXT")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS graded_by INTEGER")
+    conn.execute("ALTER TABLE krs_items ADD COLUMN IF NOT EXISTS graded_at TIMESTAMP")
 
     conn.execute('''
     CREATE TABLE IF NOT EXISTS invoices (
@@ -619,6 +632,12 @@ def _init_sqlite_schema(conn: CompatConnection) -> None:
         status TEXT NOT NULL DEFAULT 'Aktif',
         jenis_pengambilan TEXT NOT NULL DEFAULT 'Perbaikan Nilai',
         nilai_lama TEXT,
+        numeric_score REAL,
+        final_grade TEXT,
+        pass_status TEXT,
+        grade_notes TEXT,
+        graded_by INTEGER,
+        graded_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (application_id) REFERENCES krs_applications(id) ON DELETE CASCADE,
         FOREIGN KEY (course_id) REFERENCES courses(id),
@@ -631,6 +650,12 @@ def _init_sqlite_schema(conn: CompatConnection) -> None:
         {
             'jenis_pengambilan': "TEXT DEFAULT 'Perbaikan Nilai'",
             'nilai_lama': 'TEXT',
+            'numeric_score': 'REAL',
+            'final_grade': 'TEXT',
+            'pass_status': 'TEXT',
+            'grade_notes': 'TEXT',
+            'graded_by': 'INTEGER',
+            'graded_at': 'TIMESTAMP',
         },
     )
 

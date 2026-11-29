@@ -538,10 +538,36 @@ def reject_student_krs(
         conn.close()
 
 
+GRADE_SCALE = [
+    {'min': 80.0, 'max': 100.0, 'range': '80 – 100', 'letter': 'A', 'weight': 4.00, 'status': 'Lulus', 'predicate': 'Sangat Baik'},
+    {'min': 75.0, 'max': 79.99, 'range': '75 – 79', 'letter': 'B+', 'weight': 3.50, 'status': 'Lulus', 'predicate': 'Baik Sekali'},
+    {'min': 70.0, 'max': 74.99, 'range': '70 – 74', 'letter': 'B', 'weight': 3.00, 'status': 'Lulus', 'predicate': 'Baik'},
+    {'min': 65.0, 'max': 69.99, 'range': '65 – 69', 'letter': 'B-', 'weight': 2.75, 'status': 'Lulus', 'predicate': 'Cukup Baik'},
+    {'min': 60.0, 'max': 64.99, 'range': '60 – 64', 'letter': 'C+', 'weight': 2.50, 'status': 'Lulus', 'predicate': 'Lebih dari Cukup'},
+    {'min': 55.0, 'max': 59.99, 'range': '55 – 59', 'letter': 'C', 'weight': 2.00, 'status': 'Lulus', 'predicate': 'Cukup (Minimal Lulus)'},
+    {'min': 50.0, 'max': 54.99, 'range': '50 – 54', 'letter': 'C-', 'weight': 1.75, 'status': 'Tidak Lulus', 'predicate': 'Kurang (Tidak Lulus)'},
+    {'min': 40.0, 'max': 49.99, 'range': '40 – 49', 'letter': 'D', 'weight': 1.00, 'status': 'Tidak Lulus', 'predicate': 'Sangat Kurang (Gagal)'},
+    {'min': 0.0, 'max': 39.99, 'range': '0 – 39', 'letter': 'E', 'weight': 0.00, 'status': 'Tidak Lulus', 'predicate': 'Gagal'},
+]
+
+GRADE_RANK = {
+    'A': 10, 'A-': 9, 'B+': 8, 'B': 7, 'B-': 6,
+    'C+': 5, 'C': 4, 'C-': 3, 'D': 2, 'E': 1,
+}
+
+
+def convert_score_to_grade(score: float) -> tuple[str, float, str]:
+    """Konversi nilai angka (0-100) ke (nilai_huruf, bobot, status_kelulusan)."""
+    for row in GRADE_SCALE:
+        if score >= row['min']:
+            return row['letter'], row['weight'], row['status']
+    return 'E', 0.00, 'Tidak Lulus'
+
+
 def get_lecturer_official_roster(lecturer_id: int | None = None):
     """
-    FR-12: Menampilkan jadwal mengajar definitif dan daftar peserta resmi
-    yang telah melunasi tagihan Virtual Account untuk mata kuliah yang diampu dosen.
+    FR-12 & Penilaian Pasca-SA: Menampilkan jadwal mengajar definitif, daftar peserta resmi
+    yang telah melunasi tagihan Virtual Account, serta status penilaian akhir Semester Antara.
     """
     active_semester = get_config('active_semester', 'Semester Antara 2026/2027')
     conn = get_db()
@@ -554,24 +580,266 @@ def get_lecturer_official_roster(lecturer_id: int | None = None):
 
         return conn.execute(
             f'''
-            SELECT c.id AS course_id, c.code AS course_code, c.name AS course_name, c.sks,
+            SELECT ki.id AS item_id,
+                   ka.student_id,
+                   c.id AS course_id, c.code AS course_code, c.name AS course_name, c.sks,
+                   c.semester AS course_semester,
                    c.schedule_day, c.schedule_time, c.room, c.status AS class_status,
                    u.nim_nip, u.name AS student_name, u.prodi, u.semester,
-                   ki.jenis_pengambilan,
+                   ki.jenis_pengambilan, ki.nilai_lama,
+                   ki.numeric_score, ki.final_grade, ki.pass_status, ki.grade_notes, ki.graded_at,
+                   grader.name AS grader_name,
                    inv.va_number, inv.bank_name, inv.paid_at
             FROM krs_items ki
             JOIN courses c ON ki.course_id = c.id
             JOIN krs_applications ka ON ki.application_id = ka.id
             JOIN users u ON ka.student_id = u.id
             JOIN invoices inv ON ka.id = inv.application_id
+            LEFT JOIN users grader ON ki.graded_by = grader.id
             WHERE ka.semester_period = ?
               AND ka.status = 'Lunas'
               AND ki.status = 'Aktif'
               AND c.status IN ('Dibuka', 'Dispensasi Buka')
               {filter_clause}
-            ORDER BY c.code ASC, u.nim_nip ASC
+            ORDER BY c.semester ASC, c.code ASC, u.nim_nip ASC
             ''',
             tuple(params),
         ).fetchall()
     finally:
         conn.close()
+
+
+def submit_course_grade(
+    item_id: int,
+    lecturer_id: int | None,
+    allow_any: bool = False,
+    numeric_score_raw: str | float | None = None,
+    decision: str = 'auto',
+    grade_notes: str = '',
+) -> tuple[bool, str]:
+    """
+    Penilaian Akhir Semester Antara oleh Dosen Pengampu MK:
+    - Konversi otomatis nilai angka (0-100) ke huruf (A s.d. E) & status Lulus / Tidak Lulus.
+    - Mendukung keputusan eksplisit Dosen ('Lulus' atau 'Tidak Lulus' jika mahasiswa terkendala).
+    - Menyinkronkan nilai ke tabel student_grades bila nilai baru lebih baik / belum tercatat.
+    """
+    clean_decision = (decision or 'auto').strip()
+    if clean_decision not in ('auto', 'Lulus', 'Tidak Lulus'):
+        clean_decision = 'auto'
+    clean_notes = (grade_notes or '').strip()
+
+    raw_text = '' if numeric_score_raw is None else str(numeric_score_raw).strip()
+    score: float | None = None
+    if raw_text != '':
+        try:
+            score = round(float(raw_text.replace(',', '.')), 2)
+        except ValueError:
+            return False, "Nilai angka harus berupa angka valid antara 0 sampai 100."
+        if score < 0 or score > 100:
+            return False, "Nilai angka harus berada dalam rentang 0 sampai 100."
+
+    if clean_decision == 'Tidak Lulus':
+        if score is None:
+            score = 0.0
+        letter, _, auto_status = convert_score_to_grade(score)
+        if auto_status == 'Lulus':
+            # Dosen menggagalkan mahasiswa secara eksplisit karena kendala (mis. kehadiran/tidak ikut UAS)
+            letter = 'E'
+        pass_status = 'Tidak Lulus'
+    elif clean_decision == 'Lulus':
+        if score is None:
+            return False, "Masukkan nilai angka (minimal 55) untuk meluluskan mahasiswa."
+        letter, _, auto_status = convert_score_to_grade(score)
+        if auto_status != 'Lulus':
+            return False, (
+                f"Nilai angka {score:g} ({letter}) berada di bawah batas kelulusan (minimal 55 / nilai C). "
+                "Gunakan nilai >= 55 untuk meluluskan atau pilih keputusan Tidak Lulus."
+            )
+        pass_status = 'Lulus'
+    else:
+        if score is None:
+            return False, "Nilai angka (0–100) wajib diisi sebelum mengirim nilai."
+        letter, _, pass_status = convert_score_to_grade(score)
+
+    conn = get_db()
+    try:
+        item = conn.execute(
+            '''
+            SELECT ki.id, ki.status AS item_status,
+                   ka.student_id, ka.status AS app_status,
+                   c.id AS course_id, c.code AS course_code, c.name AS course_name,
+                   c.semester AS course_semester, c.lecturer_id, c.status AS class_status,
+                   u.name AS student_name, u.nim_nip
+            FROM krs_items ki
+            JOIN krs_applications ka ON ki.application_id = ka.id
+            JOIN courses c ON ki.course_id = c.id
+            JOIN users u ON ka.student_id = u.id
+            WHERE ki.id = ?
+            ''',
+            (item_id,),
+        ).fetchone()
+
+        if not item:
+            return False, "Data peserta mata kuliah tidak ditemukan."
+        if not allow_any and item['lecturer_id'] != lecturer_id:
+            return False, "Anda tidak berwenang memberikan nilai pada mata kuliah ini."
+        if item['app_status'] != 'Lunas' or item['item_status'] != 'Aktif':
+            return False, "Penilaian hanya dapat diberikan kepada mahasiswa peserta resmi yang sudah Lunas."
+        if item['class_status'] not in ('Dibuka', 'Dispensasi Buka'):
+            return False, "Penilaian hanya berlaku pada kelas yang berstatus Dibuka atau Dispensasi Buka."
+
+        conn.execute(
+            '''
+            UPDATE krs_items
+            SET numeric_score = ?,
+                final_grade = ?,
+                pass_status = ?,
+                grade_notes = ?,
+                graded_by = ?,
+                graded_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            ''',
+            (score, letter, pass_status, clean_notes or None, lecturer_id, item_id),
+        )
+
+        # Sinkronisasi ke riwayat student_grades (pertahankan nilai terbaik jika sudah pernah lulus sebelumnya)
+        existing_sg = conn.execute(
+            "SELECT id, grade FROM student_grades WHERE student_id = ? AND course_code = ?",
+            (item['student_id'], item['course_code']),
+        ).fetchone()
+        if not existing_sg:
+            conn.execute(
+                '''
+                INSERT INTO student_grades (student_id, course_code, grade, semester_taken)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (student_id, course_code)
+                DO UPDATE SET grade = excluded.grade, semester_taken = excluded.semester_taken
+                ''',
+                (item['student_id'], item['course_code'], letter, item['course_semester'] or 1),
+            )
+        elif GRADE_RANK.get(letter, 0) >= GRADE_RANK.get(existing_sg['grade'], 0):
+            conn.execute(
+                "UPDATE student_grades SET grade = ?, semester_taken = ? WHERE id = ?",
+                (letter, item['course_semester'] or 1, existing_sg['id']),
+            )
+
+        conn.commit()
+        return True, (
+            f"Nilai {item['student_name']} ({item['nim_nip']}) untuk {item['course_code']} - {item['course_name']} "
+            f"berhasil dikirim: {score:g} ({letter} — {pass_status})."
+        )
+    finally:
+        conn.close()
+
+
+def get_student_assessment_results(student_id: int, prodi_code: str = '60') -> dict:
+    """
+    Lembar Hasil Penilaian Mahasiswa:
+    Menggabungkan katalog mata kuliah per paket semester (1 s.d. 6) dengan nilai hasil Semester Antara
+    yang dikirim oleh Dosen Pengampu MK serta riwayat nilai historis mahasiswa.
+    """
+    from services.course_service import get_courses_grouped_by_semester
+    from services.user_service import get_student_grades_map
+
+    active_semester = get_config('active_semester', 'Semester Antara 2026/2027')
+    conn = get_db()
+    try:
+        sa_rows = conn.execute(
+            '''
+            SELECT ki.id AS item_id, ki.course_id, ki.jenis_pengambilan, ki.nilai_lama,
+                   ki.numeric_score, ki.final_grade, ki.pass_status, ki.grade_notes, ki.graded_at,
+                   c.code AS course_code, c.name AS course_name, c.sks, c.semester AS course_semester,
+                   c.prodi_code, c.prodi_name, c.class_name, c.wp_type,
+                   c.lecturer_name, c.schedule_day, c.schedule_time, c.room, c.status AS class_status,
+                   grader.name AS grader_name
+            FROM krs_items ki
+            JOIN krs_applications ka ON ki.application_id = ka.id
+            JOIN courses c ON ki.course_id = c.id
+            LEFT JOIN users grader ON ki.graded_by = grader.id
+            WHERE ka.student_id = ?
+              AND ka.semester_period = ?
+              AND ka.status = 'Lunas'
+              AND ki.status = 'Aktif'
+              AND c.status IN ('Dibuka', 'Dispensasi Buka')
+            ORDER BY c.semester ASC, c.code ASC
+            ''',
+            (student_id, active_semester),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    sa_items = [dict(r) for r in sa_rows]
+    sa_by_code = {r['course_code']: r for r in sa_items}
+    history_map = get_student_grades_map(student_id)
+    grouped_raw = get_courses_grouped_by_semester(prodi_code=prodi_code)
+
+    grouped_assessed: dict[int, list[dict]] = {s: [] for s in range(1, 7)}
+    semester_sa_counts: dict[int, int] = {s: 0 for s in range(1, 7)}
+
+    for sem in range(1, 7):
+        for course in grouped_raw.get(sem, []):
+            entry = dict(course)
+            sa = sa_by_code.get(entry['code'])
+            hist = history_map.get(entry['code'])
+
+            if sa and sa.get('final_grade'):
+                entry['grade_source'] = 'SA'
+                entry['numeric_score'] = sa['numeric_score']
+                entry['final_grade'] = sa['final_grade']
+                entry['pass_status'] = sa['pass_status']
+                entry['grade_notes'] = sa['grade_notes']
+                entry['graded_at'] = sa['graded_at']
+                entry['grader_name'] = sa.get('grader_name') or entry.get('lecturer_name')
+                semester_sa_counts[sem] += 1
+            elif sa:
+                entry['grade_source'] = 'SA_PENDING'
+                entry['numeric_score'] = None
+                entry['final_grade'] = None
+                entry['pass_status'] = 'Menunggu Penilaian'
+                entry['grade_notes'] = None
+                entry['graded_at'] = None
+                entry['grader_name'] = entry.get('lecturer_name')
+                semester_sa_counts[sem] += 1
+            elif hist:
+                entry['grade_source'] = 'RIWAYAT'
+                entry['numeric_score'] = None
+                entry['final_grade'] = hist['grade']
+                entry['pass_status'] = (
+                    'Perlu Perbaikan'
+                    if hist['grade'] in ELIGIBLE_IMPROVEMENT_GRADES
+                    else 'Lulus'
+                )
+                entry['grade_notes'] = None
+                entry['graded_at'] = None
+                entry['grader_name'] = None
+            else:
+                entry['grade_source'] = None
+                entry['numeric_score'] = None
+                entry['final_grade'] = None
+                entry['pass_status'] = None
+                entry['grade_notes'] = None
+                entry['graded_at'] = None
+                entry['grader_name'] = None
+
+            grouped_assessed[sem].append(entry)
+
+    sa_graded = [r for r in sa_items if r.get('final_grade')]
+    sa_passed = [r for r in sa_graded if r.get('pass_status') == 'Lulus']
+    sa_failed = [r for r in sa_graded if r.get('pass_status') == 'Tidak Lulus']
+    sa_pending = [r for r in sa_items if not r.get('final_grade')]
+
+    default_open_semester = next((s for s in range(1, 7) if semester_sa_counts[s] > 0), 1)
+
+    return {
+        'sa_items': sa_items,
+        'grouped_courses': grouped_assessed,
+        'semester_sa_counts': semester_sa_counts,
+        'summary': {
+            'sa_total': len(sa_items),
+            'sa_graded': len(sa_graded),
+            'sa_passed': len(sa_passed),
+            'sa_failed': len(sa_failed),
+            'sa_pending': len(sa_pending),
+        },
+        'default_open_semester': default_open_semester,
+    }

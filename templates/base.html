@@ -68,9 +68,12 @@
                         </li>
 
                         {% if current_role in ['mahasiswa', 'superadmin'] %}
+                            {% if reg_status == 'Buka' or current_role == 'superadmin' %}
                             <li><a href="/krs" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil-square-o text-primary" style="width:20px;"></i> Pengisian KRS Semester Antara</a></li>
-                            <li><a href="/katalog" style="padding:8px 16px; color:#333;"><i class="fa fa-book text-muted" style="width:20px;"></i> Katalog Mata Kuliah Dibuka</a></li>
                             <li><a href="/usulan" style="padding:8px 16px; color:#333;"><i class="fa fa-lightbulb-o text-muted" style="width:20px;"></i> Usulan MK &amp; Lintas Prodi</a></li>
+                            {% endif %}
+                            <li><a href="/katalog" style="padding:8px 16px; color:#333;"><i class="fa fa-book text-muted" style="width:20px;"></i> Katalog Mata Kuliah Dibuka</a></li>
+                            <li><a href="/hasil_penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-graduation-cap text-primary" style="width:20px;"></i> Hasil Penilaian &amp; Nilai SA</a></li>
                             <li><a href="/tagihan" style="padding:8px 16px; color:#333;"><i class="fa fa-credit-card text-muted" style="width:20px;"></i> Tagihan VA &amp; Status Pengajuan</a></li>
                             <li><a href="/cetak_krs" target="_blank" style="padding:8px 16px; color:#333;"><i class="fa fa-print text-muted" style="width:20px;"></i> Cetak Kartu Rencana Studi Sah</a></li>
                         {% endif %}
@@ -81,6 +84,7 @@
 
                         {% if current_role in ['dosen', 'superadmin'] %}
                             <li><a href="/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-user-md text-primary" style="width:20px;"></i> Kesediaan Mengajar, Dispensasi &amp; Peserta</a></li>
+                            <li><a href="/dosen/penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil text-primary" style="width:20px;"></i> Lembar Penilaian &amp; Kirim Nilai SA</a></li>
                         {% endif %}
 
                         {% if current_role in ['prodi', 'superadmin'] %}
@@ -130,12 +134,15 @@
 
                 <!-- MAHASISWA -->
                 {% if current_role in ['mahasiswa', 'superadmin'] %}
-                <li class="{% if active_tab in ['katalog', 'usulan', 'krs', 'tagihan', 'cetak_krs'] %}active{% endif %}">
+                <li class="{% if active_tab in ['katalog', 'usulan', 'krs', 'tagihan', 'cetak_krs', 'hasil_penilaian'] %}active{% endif %}">
                     <a href="#"><i class="fa fa-graduation-cap"></i> Mahasiswa <i class="fa fa-angle-down"></i></a>
                     <ul class="submenu">
                         <li><a href="/katalog"><i class="fa fa-book"></i> Katalog Mata Kuliah Dibuka</a></li>
+                        {% if reg_status == 'Buka' or current_role == 'superadmin' %}
                         <li><a href="/usulan"><i class="fa fa-lightbulb-o"></i> Usulan MK &amp; Lintas Prodi</a></li>
                         <li><a href="/krs"><i class="fa fa-pencil-square-o"></i> Pengisian KRS Semester Antara</a></li>
+                        {% endif %}
+                        <li><a href="/hasil_penilaian"><i class="fa fa-trophy"></i> Hasil Penilaian &amp; Nilai SA</a></li>
                         <li><a href="/tagihan"><i class="fa fa-credit-card"></i> Tagihan VA &amp; Status Pengajuan</a></li>
                         <li><a href="/cetak_krs"><i class="fa fa-print"></i> Cetak Kartu Rencana Studi Sah</a></li>
                     </ul>
@@ -151,8 +158,12 @@
 
                 <!-- DOSEN PENGAMPU -->
                 {% if current_role in ['dosen', 'superadmin'] %}
-                <li class="{% if active_tab in ['dosen'] %}active{% endif %}">
-                    <a href="/dosen"><i class="fa fa-user-md"></i> Dosen Pengampu</a>
+                <li class="{% if active_tab in ['dosen', 'dosen_penilaian'] %}active{% endif %}">
+                    <a href="#"><i class="fa fa-user-md"></i> Dosen Pengampu <i class="fa fa-angle-down"></i></a>
+                    <ul class="submenu">
+                        <li><a href="/dosen"><i class="fa fa-check-circle-o"></i> Penugasan, Dispensasi &amp; Peserta</a></li>
+                        <li><a href="/dosen/penilaian"><i class="fa fa-pencil"></i> Lembar Penilaian &amp; Kirim Nilai SA</a></li>
+                    </ul>
                 </li>
                 {% endif %}
 

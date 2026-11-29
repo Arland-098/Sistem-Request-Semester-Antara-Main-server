@@ -666,6 +666,140 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertNotIn('Informasi Matakuliah Ditawarkan', role_home)
             self._logout()
 
+    def test_post_sa_lecturer_grading_and_student_assessment_results_sheet(self):
+        from services import convert_score_to_grade, get_lecturer_official_roster
+
+        # 1. Verify conversion scale (80-100 = A, 70-74 = B, etc.)
+        self.assertEqual(convert_score_to_grade(88)[0::2], ('A', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(80)[0::2], ('A', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(76)[0::2], ('B+', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(72)[0::2], ('B', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(67)[0::2], ('B-', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(62)[0::2], ('C+', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(56)[0::2], ('C', 'Lulus'))
+        self.assertEqual(convert_score_to_grade(52)[0::2], ('C-', 'Tidak Lulus'))
+        self.assertEqual(convert_score_to_grade(45)[0::2], ('D', 'Tidak Lulus'))
+        self.assertEqual(convert_score_to_grade(25)[0::2], ('E', 'Tidak Lulus'))
+
+        # 2. RBAC: Mahasiswa cannot open /dosen/penilaian
+        self._login('1065829174', 'mhs123')
+        res_mhs_forbid = self.client.get('/dosen/penilaian')
+        self.assertEqual(res_mhs_forbid.status_code, 302)
+        self._logout()
+
+        # 3. Dosen Pengampu (dosen1) grades seeded official paid student REVAND (FST6091501) -> Lulus (A)
+        self._login('dosen1', 'dosen123')
+        res_sheet = self.client.get('/dosen/penilaian')
+        self.assertEqual(res_sheet.status_code, 200)
+        sheet_html = res_sheet.data.decode('utf-8')
+        self.assertIn('REVAND RADITIYA D', sheet_html)
+        self.assertIn('FST6091501', sheet_html)
+
+        with self.app.app_context():
+            dosen1 = get_user_by_username('dosen1')
+            roster = get_lecturer_official_roster(dosen1['id'])
+        revand_item = next(r for r in roster if r['nim_nip'] == '1065829174' and r['course_code'] == 'FST6091501')
+
+        res_pass = self.client.post(
+            f"/dosen/penilaian/simpan/{revand_item['item_id']}",
+            data={
+                'numeric_score': '86',
+                'decision': 'auto',
+                'grade_notes': 'Hadir lengkap 16 pertemuan & lulus UAS.',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_pass.status_code, 200)
+        self.assertIn(b'berhasil dikirim: 86 (A', res_pass.data)
+        self.assertIn(b'Lulus', res_pass.data)
+        self._logout()
+
+        # 4. REVAND opens /hasil_penilaian and sees grade A (86.0) + semester roll-down/roll-up catalog
+        self._login('1065829174', 'mhs123')
+        res_mhs_val = self.client.get('/hasil_penilaian')
+        self.assertEqual(res_mhs_val.status_code, 200)
+        val_html = res_mhs_val.data.decode('utf-8')
+        self.assertIn('Lembar Hasil Penilaian', val_html)
+        self.assertIn('Paket Semester 5', val_html)
+        self.assertIn('FST6091501', val_html)
+        self.assertIn('86.0', val_html)
+        self.assertIn('Lulus (Nilai SA)', val_html)
+        self.assertIn('Hadir lengkap 16 pertemuan &amp; lulus UAS.', val_html)
+        self._logout()
+
+        # 5. Simulate obstacle / fail override: dosen1 marks student Tidak Lulus (Gagal) due to attendance issue
+        self._login('dosen1', 'dosen123')
+        res_fail = self.client.post(
+            f"/dosen/penilaian/simpan/{revand_item['item_id']}",
+            data={
+                'numeric_score': '42',
+                'decision': 'Tidak Lulus',
+                'grade_notes': 'Terkendala kehadiran kurang dari 75% dan tidak ikut UAS.',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_fail.status_code, 200)
+        self.assertIn(b'Tidak Lulus', res_fail.data)
+        self._logout()
+
+        self._login('1065829174', 'mhs123')
+        fail_html = self.client.get('/hasil_penilaian').data.decode('utf-8')
+        self.assertIn('42.0', fail_html)
+        self.assertIn('Tidak Lulus (Nilai SA)', fail_html)
+        self.assertIn('Terkendala kehadiran kurang dari 75%', fail_html)
+        self._logout()
+
+    def test_closed_sa_blocks_student_krs_and_shows_warning_banner_with_catalog_only(self):
+        # 1. Mahasiswa cannot close registration directly
+        self._login('1084729301', 'mhs123')
+        res_mhs_close = self.client.post('/prodi/tutup')
+        self.assertEqual(res_mhs_close.status_code, 302)
+        self._logout()
+
+        # 2. Prodi closes registration
+        self._login('prodi', 'prodi123')
+        res_tutup = self.client.post('/prodi/tutup', follow_redirects=True)
+        self.assertIn(b'resmi DITUTUP', res_tutup.data)
+        self._logout()
+
+        # 3. Mahasiswa visiting / sees exact warning box below welcome banner, offered courses only, no KRS link/button
+        self._login('1084729301', 'mhs123')
+        home_html = self.client.get('/').data.decode('utf-8')
+        self.assertIn('id="closedKrsWarningBox"', home_html)
+        self.assertIn('PERINGATAN', home_html)
+        self.assertIn('Bukan Periode Mengisi KRS Semester Antara.', home_html)
+        self.assertIn('Informasi Matakuliah Ditawarkan', home_html)
+        self.assertNotIn('Lanjut Memilih Mata Kuliah di KRS', home_html)
+        self.assertNotIn('href="/krs"', home_html)
+        self.assertNotIn('href="/usulan"', home_html)
+
+        # Warning box must appear right below the welcome box
+        self.assertLess(home_html.index('Selamat Datang,'), home_html.index('id="closedKrsWarningBox"'))
+        self.assertLess(home_html.index('id="closedKrsWarningBox"'), home_html.index('Informasi Matakuliah Ditawarkan'))
+
+        # 4. Direct access to /krs, /krs/submit, /usulan is blocked & redirected to /
+        for blocked_get in ('/krs', '/usulan'):
+            res_blk = self.client.get(blocked_get)
+            self.assertEqual(res_blk.status_code, 302, f'Expected redirect on {blocked_get} when closed')
+            self.assertTrue(res_blk.headers['Location'].endswith('/'))
+
+        res_blk_post = self.client.post('/krs/submit', data={'course_ids': [1]})
+        self.assertEqual(res_blk_post.status_code, 302)
+        self.assertTrue(res_blk_post.headers['Location'].endswith('/'))
+
+        # 5. Mahasiswa can STILL view /hasil_penilaian, /katalog, and /tagihan when closed
+        for still_ok in ('/hasil_penilaian', '/katalog', '/tagihan'):
+            self.assertEqual(self.client.get(still_ok).status_code, 200)
+        self._logout()
+
+        # 6. Non-student roles (Prodi, Dosen, Superadmin) remain unaffected
+        self._login('prodi', 'prodi123')
+        self.assertEqual(self.client.get('/prodi/monitoring').status_code, 200)
+        self._logout()
+        self._login('dosen1', 'dosen123')
+        self.assertEqual(self.client.get('/dosen/penilaian').status_code, 200)
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

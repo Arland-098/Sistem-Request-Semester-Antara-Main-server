@@ -48,12 +48,16 @@ from services.course_service import (
 )
 from services.krs_service import (
     ELIGIBLE_IMPROVEMENT_GRADES,
+    GRADE_SCALE,
     approve_student_krs,
     cancel_student_krs,
+    convert_score_to_grade,
     get_dpa_applications,
     get_lecturer_official_roster,
     get_student_application,
+    get_student_assessment_results,
     reject_student_krs,
+    submit_course_grade,
     submit_student_krs,
 )
 from services.billing_service import (
@@ -73,6 +77,7 @@ __all__ = [
     'VALID_ROLES',
     'VALID_GRADES',
     'ELIGIBLE_IMPROVEMENT_GRADES',
+    'GRADE_SCALE',
     'PARTNER_BANKS',
     'get_config',
     'set_config',
@@ -121,6 +126,9 @@ __all__ = [
     'approve_student_krs',
     'reject_student_krs',
     'get_lecturer_official_roster',
+    'convert_score_to_grade',
+    'submit_course_grade',
+    'get_student_assessment_results',
     'get_all_invoices',
     'issue_invoice_if_eligible',
     'sync_invoices_for_ready_applications',

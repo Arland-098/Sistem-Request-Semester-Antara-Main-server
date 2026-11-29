@@ -2,6 +2,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from routes.decorators import get_logged_in_user, normalize_role, roles_required
 from services import (
+    GRADE_SCALE,
     PARTNER_BANKS,
     cancel_student_krs,
     get_announcements,
@@ -11,6 +12,7 @@ from services import (
     get_equivalences,
     get_programs,
     get_student_application,
+    get_student_assessment_results,
     get_student_grades,
     get_student_grades_map,
     get_student_proposals,
@@ -29,6 +31,13 @@ def _resolve_student_id() -> int:
         return user['id']
     default_student = get_user_by_username('1084729301')
     return default_student['id'] if default_student else 1
+
+
+def _is_student_blocked_by_closure() -> bool:
+    """Blokir akses form KRS / Usulan khusus untuk Mahasiswa saat periode SA ditutup oleh Prodi."""
+    user = get_logged_in_user()
+    is_student = bool(user and normalize_role(user['role']) == 'mahasiswa')
+    return is_student and get_config('registration_status', 'Buka') != 'Buka'
 
 
 @mahasiswa_bp.route('/katalog')
@@ -53,6 +62,10 @@ def katalog():
 @mahasiswa_bp.route('/usulan', methods=['GET', 'POST'])
 @roles_required('mahasiswa')
 def usulan():
+    if _is_student_blocked_by_closure():
+        flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
+        return redirect(url_for('main.index'))
+
     student_id = _resolve_student_id()
     student = get_user_by_id(student_id)
     programs = get_programs(active_only=True)
@@ -104,6 +117,10 @@ def usulan():
 @mahasiswa_bp.route('/krs')
 @roles_required('mahasiswa')
 def krs():
+    if _is_student_blocked_by_closure():
+        flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
+        return redirect(url_for('main.index'))
+
     student_id = _resolve_student_id()
     student = get_user_by_id(student_id)
     app_data, krs_items, invoice = get_student_application(student_id)
@@ -136,6 +153,10 @@ def krs():
 @mahasiswa_bp.route('/krs/submit', methods=['POST'])
 @roles_required('mahasiswa')
 def krs_submit():
+    if _is_student_blocked_by_closure():
+        flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
+        return redirect(url_for('main.index'))
+
     student_id = _resolve_student_id()
     course_ids = request.form.getlist('course_ids', type=int)
     preferred_bank = request.form.get('preferred_bank', 'Bank Mandiri')
@@ -153,10 +174,38 @@ def krs_submit():
 @mahasiswa_bp.route('/krs/cancel', methods=['POST'])
 @roles_required('mahasiswa')
 def krs_cancel():
+    if _is_student_blocked_by_closure():
+        flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
+        return redirect(url_for('main.index'))
+
     student_id = _resolve_student_id()
     success, message = cancel_student_krs(student_id)
     flash(message, 'info' if success else 'danger')
     return redirect(url_for('mahasiswa.krs'))
+
+
+@mahasiswa_bp.route('/hasil_penilaian')
+@roles_required('mahasiswa')
+def hasil_penilaian():
+    student_id = _resolve_student_id()
+    student = get_user_by_id(student_id)
+    selected_prodi = request.args.get('prodi', student['prodi_code'] if student and student['prodi_code'] else '60')
+    programs = get_programs(active_only=True)
+    assessment = get_student_assessment_results(student_id, prodi_code=selected_prodi)
+
+    return render_template(
+        'mahasiswa_hasil_penilaian.html',
+        student=student,
+        programs=programs,
+        selected_prodi=selected_prodi,
+        sa_items=assessment['sa_items'],
+        grouped_courses=assessment['grouped_courses'],
+        semester_sa_counts=assessment['semester_sa_counts'],
+        summary=assessment['summary'],
+        default_open_semester=assessment['default_open_semester'],
+        grade_scale=GRADE_SCALE,
+        active_tab='hasil_penilaian',
+    )
 
 
 @mahasiswa_bp.route('/tagihan')

@@ -25,8 +25,13 @@
                         <button type="button" id="btnOpenSaRules" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#saRulesModal" style="font-weight:600; background:#24292e; border-color:#1a1a1a;">
                             <i class="fa fa-book"></i> Lihat Aturan SA
                         </button>
+                        {% if reg_status == 'Buka' %}
                         <a href="/usulan" class="btn btn-xs btn-default" style="font-weight:600; margin-left:6px;">
                             <i class="fa fa-lightbulb-o"></i> Usulkan MK Baru / Lintas Prodi
+                        </a>
+                        {% endif %}
+                        <a href="/hasil_penilaian" class="btn btn-xs btn-default" style="font-weight:600; margin-left:6px;">
+                            <i class="fa fa-graduation-cap"></i> Hasil Penilaian SA
                         </a>
                     </div>
                 {% else %}
@@ -35,6 +40,16 @@
             </div>
 
             {% if current_role == 'mahasiswa' %}
+                {% if reg_status != 'Buka' %}
+                <div class="sa-closed-warning-box" id="closedKrsWarningBox" role="alert">
+                    <div class="sa-closed-warning-icon">
+                        <i class="fa fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="sa-closed-warning-title">PERINGATAN</div>
+                    <div class="sa-closed-warning-text">Bukan Periode Mengisi KRS Semester Antara.</div>
+                </div>
+                {% endif %}
+
                 {% if announcements %}
                 <div class="panel panel-default" style="border-left:4px solid #24292e; margin-bottom:20px;">
                     <div class="panel-heading" style="background:#f8f9fa; font-weight:700; color:#212529;">
@@ -96,6 +111,13 @@
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/tagihan" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Tagihan &amp; VA</a></td>
                         </tr>
+                        <tr>
+                            <td><b>Hasil Penilaian &amp; Nilai SA</b></td>
+                            <td>Mahasiswa</td>
+                            <td>Lembar hasil penilaian Semester Antara &amp; katalog nilai per paket semester (A–E, Lulus / Tidak Lulus)</td>
+                            <td class="text-center"><span class="label label-success">Aktif</span></td>
+                            <td class="text-center"><a href="/hasil_penilaian" class="btn btn-xs btn-default"><i class="fa fa-graduation-cap"></i> Hasil Nilai</a></td>
+                        </tr>
                         {% endif %}
 
                         {% if current_role in ['dpa', 'superadmin'] %}
@@ -122,6 +144,13 @@
                             <td>Daftar jadwal kuliah resmi &amp; mahasiswa terdaftar yang sudah melunasi tagihan VA (FR-12)</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/dosen#roster" class="btn btn-xs btn-default"><i class="fa fa-users"></i> Peserta Resmi</a></td>
+                        </tr>
+                        <tr>
+                            <td><b>Lembar Penilaian &amp; Kirim Nilai SA</b></td>
+                            <td>Dosen Pengampu</td>
+                            <td>Input nilai angka (0–100), konversi huruf otomatis (A–E), dan penetapan kelulusan/kegagalan mahasiswa pasca-SA</td>
+                            <td class="text-center"><span class="label label-success">Aktif</span></td>
+                            <td class="text-center"><a href="/dosen/penilaian" class="btn btn-xs btn-primary"><i class="fa fa-pencil"></i> Input Nilai SA</a></td>
                         </tr>
                         {% endif %}
 

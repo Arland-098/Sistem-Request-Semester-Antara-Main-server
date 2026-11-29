@@ -4,7 +4,11 @@
 
 <div class="alert alert-info" role="alert" style="font-size: 13px; line-height: 1.5;">
     <strong>Keterangan : </strong><br>
+    {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
     Informasi Matakuliah Ditawarkan berisi seluruh matakuliah resmi yang disediakan Program Studi pada periode aktif. Jika mata kuliah yang Anda butuhkan belum tersedia (baik di Prodi sendiri maupun lintas Prodi), Anda dapat mengajukannya melalui menu <b>Usulan Mata Kuliah Baru</b>.
+    {% else %}
+    Informasi Matakuliah Ditawarkan berisi seluruh matakuliah resmi yang disajikan Program Studi pada periode aktif. Saat ini periode pengisian KRS dan pengajuan usulan sedang ditutup oleh Program Studi.
+    {% endif %}
 </div>
 
 <div style="padding:4px;"></div>
@@ -154,6 +158,7 @@
     {% endfor %}
 
     <div style="padding:10px;"></div>
+    {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
     <div class="divTombol" align="center" style="margin:20px 0;">
         <a href="/krs" class="btn btn-primary" style="font-weight:700; padding:9px 24px; font-size:13px;">
             <i class="fa fa-pencil-square-o"></i> Lanjut Memilih Mata Kuliah di KRS &rarr;
@@ -161,10 +166,14 @@
         <a href="/usulan" class="btn btn-default" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
             <i class="fa fa-lightbulb-o"></i> Usulkan MK Baru / Lintas Prodi
         </a>
+        <a href="/hasil_penilaian" class="btn btn-default" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
+            <i class="fa fa-graduation-cap"></i> Hasil Penilaian SA
+        </a>
         <a target="_blank" class="btn btn-default" href="/cetak_krs" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
             <i class="fa fa-print"></i> Cetak Daftar / KRS Sah
         </a>
     </div>
+    {% endif %}
 </div>
 
 <!-- PETUNJUK AREA -->
@@ -174,7 +183,12 @@
     </h5>
     <ul style="padding-left:20px; font-size:12px; color:#555; margin-bottom:0; line-height:1.6;">
         <li>Gunakan filter <b>Program Studi</b> di atas untuk melihat mata kuliah Prodi sendiri atau mata kuliah <b>Lintas Prodi</b> (Sistem Informasi, dll).</li>
+        {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
         <li>Jika mata kuliah belum tersedia di katalog, ajukan melalui menu <b><a href="/usulan">Usulan MK Baru &amp; Lintas Prodi</a></b>.</li>
         <li>Untuk memilih mata kuliah dan mengajukan rencana studi (maksimal {{ max_sks }} SKS), silakan buka menu <b><a href="/krs">Pengisian KRS</a></b>.</li>
+        {% else %}
+        <li>Periode pengisian KRS Semester Antara saat ini sedang <b>ditutup</b> oleh Program Studi. Halaman ini hanya menampilkan daftar mata kuliah yang disajikan.</li>
+        <li>Apabila Anda sudah mengikuti Semester Antara, silakan lihat nilai akhir pada menu <b><a href="/hasil_penilaian">Hasil Penilaian &amp; Nilai SA</a></b>.</li>
+        {% endif %}
     </ul>
 </div>

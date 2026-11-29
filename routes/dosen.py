@@ -2,11 +2,13 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from routes.decorators import get_logged_in_user, normalize_role, roles_required
 from services import (
+    GRADE_SCALE,
     confirm_lecturer_dispensation,
     confirm_lecturer_teaching,
     get_course_by_id,
     get_courses_list,
     get_lecturer_official_roster,
+    submit_course_grade,
 )
 
 dosen_bp = Blueprint('dosen', __name__)
@@ -15,7 +17,7 @@ dosen_bp = Blueprint('dosen', __name__)
 def _resolve_lecturer_scope():
     user = get_logged_in_user()
     if user and normalize_role(user['role']) == 'superadmin':
-        return None, True
+        return user['id'], True
     return user['id'], False
 
 
@@ -38,6 +40,68 @@ def dashboard():
         official_roster=official_roster,
         active_tab='dosen',
     )
+
+
+@dosen_bp.route('/dosen/penilaian')
+@roles_required('dosen')
+def penilaian():
+    lecturer_id, allow_any = _resolve_lecturer_scope()
+    roster = get_lecturer_official_roster(None if allow_any else lecturer_id)
+    selected_course = request.args.get('course', 'ALL')
+    if selected_course != 'ALL':
+        filtered_roster = [r for r in roster if r['course_code'] == selected_course]
+    else:
+        filtered_roster = roster
+
+    distinct_courses = []
+    seen_codes = set()
+    for r in roster:
+        if r['course_code'] not in seen_codes:
+            seen_codes.add(r['course_code'])
+            distinct_courses.append({
+                'code': r['course_code'],
+                'name': r['course_name'],
+            })
+
+    total_cnt = len(roster)
+    graded_cnt = sum(1 for r in roster if r['final_grade'])
+    passed_cnt = sum(1 for r in roster if r['pass_status'] == 'Lulus')
+    failed_cnt = sum(1 for r in roster if r['pass_status'] == 'Tidak Lulus')
+
+    return render_template(
+        'dosen_penilaian.html',
+        roster=filtered_roster,
+        distinct_courses=distinct_courses,
+        selected_course=selected_course,
+        grade_scale=GRADE_SCALE,
+        stats={
+            'total': total_cnt,
+            'graded': graded_cnt,
+            'passed': passed_cnt,
+            'failed': failed_cnt,
+            'pending': total_cnt - graded_cnt,
+        },
+        active_tab='dosen_penilaian',
+    )
+
+
+@dosen_bp.route('/dosen/penilaian/simpan/<int:item_id>', methods=['POST'])
+@roles_required('dosen')
+def penilaian_simpan(item_id: int):
+    lecturer_id, allow_any = _resolve_lecturer_scope()
+    success, message = submit_course_grade(
+        item_id=item_id,
+        lecturer_id=lecturer_id,
+        allow_any=allow_any,
+        numeric_score_raw=request.form.get('numeric_score'),
+        decision=request.form.get('decision', 'auto'),
+        grade_notes=request.form.get('grade_notes', ''),
+    )
+    flash(message, 'success' if success else 'danger')
+    selected_course = request.form.get('selected_course', 'ALL')
+    if selected_course and selected_course != 'ALL':
+        return redirect(url_for('dosen.penilaian', course=selected_course))
+    return redirect(url_for('dosen.penilaian'))
 
 
 @dosen_bp.route('/dosen/confirm/<int:course_id>', methods=['POST'])
