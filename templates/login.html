@@ -131,17 +131,17 @@
             <div class="col-md-7">
                 <div class="demo-box">
                     <h5 style="margin-top:0; font-weight:700; color:#1a1a1a;">
-                        <i class="fa fa-id-card-o"></i> Daftar 6 Akun Demo (5 Aktor Resmi PDF + Super Admin)
+                        <i class="fa fa-id-card-o"></i> Daftar Akun Demo Simulasi (4 Tipe Mahasiswa + 5 Peran Pengelola)
                     </h5>
                     <p style="font-size:12px; color:#4a5568; margin-bottom:12px;">
-                        Gunakan salah satu akun berikut sesuai peran (login bisa memakai <b>Username</b> maupun <b>Email</b>). Klik <b>Isi</b> untuk mengisi formulir login secara otomatis.
+                        Tersedia <b>4 tipe akun Mahasiswa berbeda</b> untuk simulasi presentasi bersama serta 5 peran pengelola (login memakai <b>Username / NIM</b> maupun <b>Email</b>). Klik <b>Isi</b> untuk mengisi otomatis.
                     </p>
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover demo-table" style="margin-bottom:0; background:#fff;">
                             <thead>
                                 <tr>
-                                    <th>Peran</th>
+                                    <th>Peran &amp; Tipe Simulasi</th>
                                     <th>Username / Email</th>
                                     <th>Password</th>
                                     <th class="text-center" style="width:55px;">Aksi</th>
@@ -149,7 +149,7 @@
                             </thead>
                             <tbody>
                                 {% for acc in demo_accounts %}
-                                <tr>
+                                <tr {% if acc.role == 'mahasiswa' %}style="background:#f8fbff;"{% endif %}>
                                     <td>
                                         <b>{{ acc.label }}</b><br>
                                         <small class="text-muted" style="font-size:10.5px;">{{ acc.desc }}</small>

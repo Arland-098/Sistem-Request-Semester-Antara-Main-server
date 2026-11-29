@@ -710,17 +710,17 @@ def submit_course_grade(
         if not existing_sg:
             conn.execute(
                 '''
-                INSERT INTO student_grades (student_id, course_code, grade, semester_taken)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO student_grades (student_id, course_code, grade, numeric_score, semester_taken)
+                VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT (student_id, course_code)
-                DO UPDATE SET grade = excluded.grade, semester_taken = excluded.semester_taken
+                DO UPDATE SET grade = excluded.grade, numeric_score = excluded.numeric_score, semester_taken = excluded.semester_taken
                 ''',
-                (item['student_id'], item['course_code'], letter, item['course_semester'] or 1),
+                (item['student_id'], item['course_code'], letter, score, item['course_semester'] or 1),
             )
         elif GRADE_RANK.get(letter, 0) >= GRADE_RANK.get(existing_sg['grade'], 0):
             conn.execute(
-                "UPDATE student_grades SET grade = ?, semester_taken = ? WHERE id = ?",
-                (letter, item['course_semester'] or 1, existing_sg['id']),
+                "UPDATE student_grades SET grade = ?, numeric_score = ?, semester_taken = ? WHERE id = ?",
+                (letter, score, item['course_semester'] or 1, existing_sg['id']),
             )
 
         conn.commit()
@@ -736,7 +736,7 @@ def get_student_assessment_results(student_id: int, prodi_code: str = '60') -> d
     """
     Lembar Hasil Penilaian Mahasiswa:
     Menggabungkan katalog mata kuliah per paket semester (1 s.d. 6) dengan nilai hasil Semester Antara
-    yang dikirim oleh Dosen Pengampu MK serta riwayat nilai historis mahasiswa.
+    yang dikirim oleh Dosen Pengampu MK serta riwayat nilai historis mahasiswa (Semester 1 s.d. 5).
     """
     from services.course_service import get_courses_grouped_by_semester
     from services.user_service import get_student_grades_map
@@ -775,6 +775,11 @@ def get_student_assessment_results(student_id: int, prodi_code: str = '60') -> d
 
     grouped_assessed: dict[int, list[dict]] = {s: [] for s in range(1, 7)}
     semester_sa_counts: dict[int, int] = {s: 0 for s in range(1, 7)}
+    semester_graded_counts: dict[int, int] = {s: 0 for s in range(1, 7)}
+    above_b_grades = {'A', 'A-', 'B+', 'B'}
+    passing_hist_grades = {'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'}
+    above_b_count = 0
+    below_b_count = 0
 
     for sem in range(1, 7):
         for course in grouped_raw.get(sem, []):
@@ -791,35 +796,45 @@ def get_student_assessment_results(student_id: int, prodi_code: str = '60') -> d
                 entry['graded_at'] = sa['graded_at']
                 entry['grader_name'] = sa.get('grader_name') or entry.get('lecturer_name')
                 semester_sa_counts[sem] += 1
+                semester_graded_counts[sem] += 1
             elif sa:
                 entry['grade_source'] = 'SA_PENDING'
-                entry['numeric_score'] = None
-                entry['final_grade'] = None
+                entry['numeric_score'] = hist.get('numeric_score') if hist else None
+                entry['final_grade'] = hist['grade'] if hist else None
                 entry['pass_status'] = 'Menunggu Penilaian'
                 entry['grade_notes'] = None
                 entry['graded_at'] = None
                 entry['grader_name'] = entry.get('lecturer_name')
                 semester_sa_counts[sem] += 1
+                if hist:
+                    semester_graded_counts[sem] += 1
             elif hist:
                 entry['grade_source'] = 'RIWAYAT'
-                entry['numeric_score'] = None
+                entry['numeric_score'] = hist.get('numeric_score')
                 entry['final_grade'] = hist['grade']
                 entry['pass_status'] = (
-                    'Perlu Perbaikan'
-                    if hist['grade'] in ELIGIBLE_IMPROVEMENT_GRADES
-                    else 'Lulus'
+                    'Lulus' if hist['grade'] in passing_hist_grades else 'Tidak Lulus'
                 )
+                entry['can_improve'] = hist['grade'] in ELIGIBLE_IMPROVEMENT_GRADES
                 entry['grade_notes'] = None
                 entry['graded_at'] = None
                 entry['grader_name'] = None
+                semester_graded_counts[sem] += 1
             else:
                 entry['grade_source'] = None
                 entry['numeric_score'] = None
                 entry['final_grade'] = None
                 entry['pass_status'] = None
+                entry['can_improve'] = False
                 entry['grade_notes'] = None
                 entry['graded_at'] = None
                 entry['grader_name'] = None
+
+            if entry.get('final_grade'):
+                if entry['final_grade'] in above_b_grades:
+                    above_b_count += 1
+                else:
+                    below_b_count += 1
 
             grouped_assessed[sem].append(entry)
 
@@ -834,12 +849,16 @@ def get_student_assessment_results(student_id: int, prodi_code: str = '60') -> d
         'sa_items': sa_items,
         'grouped_courses': grouped_assessed,
         'semester_sa_counts': semester_sa_counts,
+        'semester_graded_counts': semester_graded_counts,
         'summary': {
             'sa_total': len(sa_items),
             'sa_graded': len(sa_graded),
             'sa_passed': len(sa_passed),
             'sa_failed': len(sa_failed),
             'sa_pending': len(sa_pending),
+            'total_graded_courses': above_b_count + below_b_count,
+            'above_b_count': above_b_count,
+            'below_b_count': below_b_count,
         },
         'default_open_semester': default_open_semester,
     }

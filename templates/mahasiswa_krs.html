@@ -62,17 +62,25 @@
 
             <!-- RIWAYAT NILAI RINGKAS -->
             {% if student_grades %}
+            {% set improv_grades = student_grades | selectattr('grade', 'in', ['C+', 'C', 'C-', 'D', 'E']) | list %}
             <div class="panel panel-default" style="margin-bottom:18px;">
-                <div class="panel-heading" style="background:#f8f9fa; font-weight:700; font-size:12px;">
-                    <i class="fa fa-graduation-cap text-primary"></i> Riwayat Nilai Historis Anda (Acuan Validasi Perbaikan Nilai SK Rektor 686/2025)
+                <div class="panel-heading clearfix" style="background:#f8f9fa; font-weight:700; font-size:12px;">
+                    <i class="fa fa-graduation-cap text-primary"></i>
+                    Mata Kuliah Boleh Perbaikan Nilai ({{ improv_grades|length }} dari {{ student_grades|length }} MK Riwayat Sem. 1–5)
+                    <a href="/hasil_penilaian" class="btn btn-xs btn-default pull-right" style="font-weight:600;">
+                        <i class="fa fa-list"></i> Lihat Semua Nilai Sem. 1–5
+                    </a>
                 </div>
                 <div class="panel-body" style="padding:10px 14px; font-size:12px;">
-                    {% for g in student_grades %}
-                        <span class="label {% if g.grade in ['C+', 'C', 'C-', 'D', 'E'] %}label-warning{% else %}label-success{% endif %}" style="display:inline-block; margin:2px 4px 2px 0; font-size:11px;">
-                            {{ g.course_code }}: <b>{{ g.grade }}</b>
-                            {% if g.grade in ['C+', 'C', 'C-', 'D', 'E'] %}(Boleh Perbaikan){% else %}(Sudah Lulus){% endif %}
-                        </span>
-                    {% endfor %}
+                    {% if improv_grades %}
+                        {% for g in improv_grades %}
+                            <span class="label {% if g.grade in ['C-', 'D', 'E'] %}label-danger{% else %}label-warning{% endif %}" style="display:inline-block; margin:2px 4px 2px 0; font-size:11px;">
+                                {{ g.course_code }}: <b>{{ g.grade }}</b> (Boleh Perbaikan)
+                            </span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-success"><i class="fa fa-check-circle"></i> Seluruh mata kuliah Semester 1–5 Anda sudah bernilai B- atau lebih tinggi.</span>
+                    {% endif %}
                 </div>
             </div>
             {% endif %}

@@ -201,6 +201,7 @@ def hasil_penilaian():
         sa_items=assessment['sa_items'],
         grouped_courses=assessment['grouped_courses'],
         semester_sa_counts=assessment['semester_sa_counts'],
+        semester_graded_counts=assessment['semester_graded_counts'],
         summary=assessment['summary'],
         default_open_semester=assessment['default_open_semester'],
         grade_scale=GRADE_SCALE,

@@ -187,6 +187,7 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
               AND (
                   (table_name = 'users' AND column_name = 'status_sanksi')
                   OR (table_name = 'courses' AND column_name = 'dispensation_requested')
+                  OR (table_name = 'student_grades' AND column_name = 'numeric_score')
                   OR (table_name = 'krs_applications' AND column_name = 'preferred_bank')
                   OR (table_name = 'krs_items' AND column_name = 'jenis_pengambilan')
                   OR (table_name = 'krs_items' AND column_name = 'pass_status')
@@ -194,7 +195,7 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
               )
             """
         ).fetchone()['cnt']
-        if col_cnt < 6:
+        if col_cnt < 7:
             return False
 
         cfg_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM system_config").fetchone()['cnt']
@@ -295,10 +296,12 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
         student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         course_code TEXT NOT NULL,
         grade TEXT NOT NULL,
+        numeric_score DOUBLE PRECISION,
         semester_taken INTEGER DEFAULT 1,
         UNIQUE(student_id, course_code)
     )
     ''')
+    conn.execute("ALTER TABLE student_grades ADD COLUMN IF NOT EXISTS numeric_score DOUBLE PRECISION")
 
     conn.execute('''
     CREATE TABLE IF NOT EXISTS announcements (
@@ -531,11 +534,19 @@ def _init_sqlite_schema(conn: CompatConnection) -> None:
         student_id INTEGER NOT NULL,
         course_code TEXT NOT NULL,
         grade TEXT NOT NULL,
+        numeric_score REAL,
         semester_taken INTEGER DEFAULT 1,
         FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
         UNIQUE(student_id, course_code)
     )
     ''')
+    _ensure_sqlite_table_columns(
+        conn,
+        'student_grades',
+        {
+            'numeric_score': 'REAL',
+        },
+    )
 
     conn.execute('''
     CREATE TABLE IF NOT EXISTS announcements (

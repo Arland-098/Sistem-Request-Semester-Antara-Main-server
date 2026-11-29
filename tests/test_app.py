@@ -800,6 +800,51 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertEqual(self.client.get('/dosen/penilaian').status_code, 200)
         self._logout()
 
+    def test_four_student_demo_types_and_sem1_to_5_grades(self):
+        from services import get_student_assessment_results
+
+        # 1. All 4 student simulation accounts appear on /login
+        login_html = self.client.get('/login').data.decode('utf-8')
+        for nim in ('1084729301', '1093847152', '1072918463', '1065829174'):
+            self.assertIn(nim, login_html)
+
+        # 2. Each of the 4 students has all 43 TI courses in Sem 1-5 graded (mixing above B & below B) and Sem 6 empty
+        signatures = set()
+        for nim in ('1084729301', '1093847152', '1072918463', '1065829174'):
+            with self.app.app_context():
+                stu = get_user_by_username(nim)
+                res = get_student_assessment_results(stu['id'], prodi_code='60')
+            for sem in range(1, 6):
+                sem_courses = res['grouped_courses'][sem]
+                self.assertGreater(len(sem_courses), 0)
+                for c in sem_courses:
+                    self.assertIsNotNone(c['final_grade'], f'{nim} missing letter grade on {c["code"]} (sem {sem})')
+                    self.assertIsNotNone(c['numeric_score'], f'{nim} missing numeric score on {c["code"]} (sem {sem})')
+            # Semester 6 remains not yet taken
+            for c6 in res['grouped_courses'][6]:
+                self.assertIsNone(c6['final_grade'], f'{nim} should not have pre-filled sem 6 grade on {c6["code"]}')
+
+            self.assertGreater(res['summary']['above_b_count'], 0, f'{nim} should have grades >= B')
+            self.assertGreater(res['summary']['below_b_count'], 0, f'{nim} should have grades < B')
+            self.assertEqual(res['summary']['total_graded_courses'], 43)
+
+            sig = tuple(
+                (c['code'], c['final_grade'])
+                for sem in range(1, 6)
+                for c in res['grouped_courses'][sem]
+            )
+            signatures.add(sig)
+
+            # Confirm each student can log in and open /hasil_penilaian cleanly
+            self._login(nim, 'mhs123')
+            r_page = self.client.get('/hasil_penilaian')
+            self.assertEqual(r_page.status_code, 200)
+            self.assertIn('Terisi Nilai', r_page.data.decode('utf-8'))
+            self._logout()
+
+        # All 4 student accounts must have distinct randomized grade profiles
+        self.assertEqual(len(signatures), 4)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,3 +1,4 @@
+import random
 from werkzeug.security import generate_password_hash
 
 DEFAULT_CONFIGS = [
@@ -38,7 +39,7 @@ SEED_USERS = [
     ('keuangan', 'keuangan123', 'Biro Perencanaan & Keuangan UIN', 'KEUANGAN-BPK-01', 'keuangan', 'Biro Perencanaan & Keuangan', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'keuangan@uinjkt.ac.id', 1),
     ('superadmin', 'superadmin123', 'Super Administrator Sistem', 'SUPERADMIN-01', 'superadmin', 'Universitas', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'superadmin@uinjkt.ac.id', 1),
 
-    # Mahasiswa tambahan untuk simulasi alur DPA, Prodi (kuota >= 10), Keuangan, & SK Rektor 686/2025
+    # Mahasiswa tambahan untuk simulasi 4 tipe mahasiswa, alur DPA, Prodi (kuota >= 10), Keuangan, & SK Rektor 686/2025
     ('1093847152', 'mhs123', 'DANUARDI SAPUTRO', '1093847152', 'mahasiswa', 'Teknik Informatika', '60', 3.65, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'danuardi@uinjkt.ac.id', 1),
     ('1072918463', 'mhs123', 'MUHAMMAD BAGAS F', '1072918463', 'mahasiswa', 'Teknik Informatika', '60', 2.85, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'bagas@uinjkt.ac.id', 1),
     ('1065829174', 'mhs123', 'REVAND RADITIYA D', '1065829174', 'mahasiswa', 'Teknik Informatika', '60', 3.58, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'revand@uinjkt.ac.id', 1),
@@ -56,12 +57,36 @@ SEED_USERS = [
 
 DEMO_ACCOUNTS_INFO = [
     {
-        'label': 'Mahasiswa',
+        'label': 'Mahasiswa 1 — IHSAN MUBAROK (IPK 3.75)',
         'role': 'mahasiswa',
         'username': '1084729301',
         'email': 'mahasiswa@uinjkt.ac.id',
         'password': 'mhs123',
-        'desc': 'Cek katalog & pengumuman, usul MK internal/lintas prodi, isi/ubah KRS, bayar VA & cetak KRS sah',
+        'desc': 'Tipe Percepatan & Perbaikan (Belum Isi KRS): IPK ≥ 3,00, nilai Sem. 1–5 lengkap (di atas & di bawah B), bebas ambil MK Baru & Perbaikan',
+    },
+    {
+        'label': 'Mahasiswa 2 — DANUARDI SAPUTRO (IPK 3.65)',
+        'role': 'mahasiswa',
+        'username': '1093847152',
+        'email': 'danuardi@uinjkt.ac.id',
+        'password': 'mhs123',
+        'desc': 'Tipe Menunggu ACC DPA: sudah mengajukan KRS 6 SKS & usulan lintas Prodi, siap disimulasikan revisi / ACC oleh DPA',
+    },
+    {
+        'label': 'Mahasiswa 3 — MUHAMMAD BAGAS F (IPK 2.85)',
+        'role': 'mahasiswa',
+        'username': '1072918463',
+        'email': 'bagas@uinjkt.ac.id',
+        'password': 'mhs123',
+        'desc': 'Tipe Khusus Perbaikan Nilai (IPK < 3,00): sistem otomatis menolak MK Baru, khusus mengulang MK bernilai C+, C, C-, D, atau E',
+    },
+    {
+        'label': 'Mahasiswa 4 — REVAND RADITIYA D (IPK 3.58)',
+        'role': 'mahasiswa',
+        'username': '1065829174',
+        'email': 'revand@uinjkt.ac.id',
+        'password': 'mhs123',
+        'desc': 'Tipe Peserta Resmi Lunas: sudah bayar VA, bisa Cetak KRS Sah & siap dinilai Lulus/Gagal langsung oleh Dosen Pengampu MK',
     },
     {
         'label': 'Dosen PA (DPA)',
@@ -77,7 +102,7 @@ DEMO_ACCOUNTS_INFO = [
         'username': 'dosen1',
         'email': 'dosen@uinjkt.ac.id',
         'password': 'dosen123',
-        'desc': 'Konfirmasi kesediaan mengajar & kelas dispensasi (<10), serta pantau peserta resmi lunas',
+        'desc': 'Konfirmasi kesediaan mengajar, dispensasi (<10), peserta lunas, & kirim nilai kelulusan SA',
     },
     {
         'label': 'Program Studi / Admin Prodi',
@@ -85,7 +110,7 @@ DEMO_ACCOUNTS_INFO = [
         'username': 'prodi',
         'email': 'prodi@uinjkt.ac.id',
         'password': 'prodi123',
-        'desc': 'Kelola pengumuman, periode, usulan MK & ekuivalensi, katalog MK, jadwal/ruang, evaluasi kuota & rekap',
+        'desc': 'Kelola pengumuman, periode, usulan MK & ekuivalensi, katalog MK, jadwal/ruang, evaluasi kuota & tutup/buka SA',
     },
     {
         'label': 'Bagian Keuangan',
@@ -175,57 +200,121 @@ SEED_COURSES = [
 ]
 
 
+_LETTER_SCORE_RANGES = {
+    'A': (82, 95),
+    'B+': (75, 79),
+    'B': (70, 74),
+    'B-': (65, 69),
+    'C+': (60, 64),
+    'C': (55, 59),
+    'C-': (50, 54),
+    'D': (41, 49),
+    'E': (26, 38),
+}
+
+
+def _score_for_letter(rng: random.Random, letter: str) -> float:
+    lo, hi = _LETTER_SCORE_RANGES.get(letter, (70, 74))
+    return float(rng.randint(lo, hi))
+
+
 def _seed_student_grades(conn) -> None:
-    """Seed sample course grade history for validating SK Rektor 686/2025 (BR-03)."""
-    grade_specs = [
-        # IHSAN MUBAROK (IPK 3.75): punya nilai perbaikan C+/C/C-/D/E, nilai lulus A/B, plus banyak MK belum diambil (MK Baru)
-        ('1084729301', [
-            ('FST6091101', 'C', 1),
-            ('FST6091125', 'D', 1),
-            ('FST6091201', 'C+', 1),
-            ('FST6094102', 'E', 1),
-            ('FST6091103', 'C-', 3),
-            ('FST6091106', 'D', 3),
-            ('FST6091108', 'C', 3),
-            ('TIF3101', 'C', 3),
-            ('TIF3103', 'D', 3),
-            ('UIN6014203', 'A', 3),
-            ('NAS6112203', 'B', 1),
-        ]),
-        # DANUARDI SAPUTRO (IPK 3.65)
-        ('1093847152', [
-            ('FST6091108', 'C', 3),
-            ('FST6091103', 'D', 3),
-            ('FST6091101', 'C-', 1),
-        ]),
-        # MUHAMMAD BAGAS F (IPK 2.85 < 3.00 -> hanya boleh Perbaikan Nilai, tidak boleh MK Baru!)
-        ('1072918463', [
-            ('FST6091101', 'D', 1),
-            ('FST6091125', 'E', 1),
-            ('FST6091103', 'C', 3),
-            ('FST6091106', 'C-', 3),
-            ('FST6091108', 'C', 3),
-            ('UIN6014203', 'B', 3),
-        ]),
-        # REVAND RADITIYA D
-        ('1065829174', [
-            ('FST6091501', 'C', 5),
-            ('FST6091106', 'D', 3),
-        ]),
+    """Seed realistic Semester 1 s.d. 5 grades (random mix above B and below B + numeric score)
+    for all 4 presentation Mahasiswa profiles, while preserving SK Rektor 686/2025 validation pins.
+    """
+    ti_sem1_to_5 = [
+        (row[0], row[13])  # (code, semester)
+        for row in SEED_COURSES
+        if row[16] == '60' and 1 <= row[13] <= 5
     ]
 
-    for username, grades in grade_specs:
+    # Profile config: (username, rng_seed, pinned_grades, above_b_pool, below_b_pool, above_b_prob)
+    student_profiles = [
+        # 1. IHSAN MUBAROK (IPK 3.75 — Tipe Percepatan & Perbaikan): dominan di atas B + beberapa nilai di bawah B
+        (
+            '1084729301',
+            1084729301,
+            {
+                'FST6091101': 'C',
+                'FST6091125': 'D',
+                'FST6091201': 'C+',
+                'FST6094102': 'E',
+                'NAS6112203': 'B',
+                'FST6091103': 'C-',
+                'FST6091106': 'D',
+                'FST6091108': 'C',
+                'TIF3101': 'C',
+                'TIF3103': 'D',
+                'UIN6014203': 'A',
+            },
+            ['A', 'A', 'B+', 'B+', 'B'],
+            ['B-', 'C+', 'C', 'C-', 'D'],
+            0.72,
+        ),
+        # 2. DANUARDI SAPUTRO (IPK 3.65 — Tipe Menunggu ACC DPA): seimbang di atas B & di bawah B
+        (
+            '1093847152',
+            1093847152,
+            {
+                'FST6091108': 'C',
+                'FST6091103': 'D',
+                'FST6091101': 'C-',
+            },
+            ['A', 'B+', 'B+', 'B'],
+            ['B-', 'C+', 'C', 'C-', 'D', 'E'],
+            0.65,
+        ),
+        # 3. MUHAMMAD BAGAS F (IPK 2.85 — Tipe Khusus Perbaikan Nilai): dominan di bawah B + beberapa B/B+/A
+        (
+            '1072918463',
+            1072918463,
+            {
+                'FST6091101': 'D',
+                'FST6091125': 'E',
+                'FST6091102': 'C',
+                'FST6091103': 'C',
+                'FST6091106': 'C-',
+                'FST6091108': 'C',
+                'UIN6014203': 'B',
+            },
+            ['B', 'B+', 'A'],
+            ['B-', 'C+', 'C', 'C-', 'D', 'E'],
+            0.38,
+        ),
+        # 4. REVAND RADITIYA D (IPK 3.58 — Tipe Peserta Resmi Lunas / Siap Dinilai Dosen): campuran di atas & di bawah B
+        (
+            '1065829174',
+            1065829174,
+            {
+                'FST6091501': 'C',
+                'FST6091106': 'D',
+            },
+            ['A', 'A', 'B+', 'B'],
+            ['B-', 'C+', 'C', 'C-', 'D'],
+            0.66,
+        ),
+    ]
+
+    for username, seed_val, pinned, above_pool, below_pool, above_prob in student_profiles:
         user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         if not user:
             continue
-        for course_code, grade, sem_taken in grades:
+        rng = random.Random(seed_val)
+        for course_code, sem_taken in ti_sem1_to_5:
+            if course_code in pinned:
+                letter = pinned[course_code]
+            else:
+                pool = above_pool if rng.random() < above_prob else below_pool
+                letter = rng.choice(pool)
+            numeric_score = _score_for_letter(rng, letter)
             conn.execute(
                 '''
-                INSERT INTO student_grades (student_id, course_code, grade, semester_taken)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (student_id, course_code) DO NOTHING
+                INSERT INTO student_grades (student_id, course_code, grade, numeric_score, semester_taken)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (student_id, course_code)
+                DO UPDATE SET numeric_score = COALESCE(student_grades.numeric_score, excluded.numeric_score)
                 ''',
-                (user['id'], course_code, grade, sem_taken),
+                (user['id'], course_code, letter, numeric_score, sem_taken),
             )
 
 
