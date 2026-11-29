@@ -1,6 +1,6 @@
 import os
 from datetime import timedelta
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 try:
     from dotenv import load_dotenv
@@ -109,6 +109,23 @@ def _resolve_db_url() -> str | None:
     if candidates:
         candidates.sort(key=lambda item: (item[0], item[1]))
         return candidates[0][2]
+
+    # Final fallback: discrete libpq/Vercel Postgres env vars (POSTGRES_HOST / PGHOST)
+    for prefix in ('POSTGRES_', 'PG'):
+        host = (os.environ.get(f'{prefix}HOST') or '').strip()
+        user = (os.environ.get(f'{prefix}USER') or '').strip()
+        password = (os.environ.get(f'{prefix}PASSWORD') or '').strip()
+        dbname = (
+            os.environ.get(f'{prefix}DATABASE')
+            or os.environ.get(f'{prefix}DB')
+            or ''
+        ).strip()
+        port = (os.environ.get(f'{prefix}PORT') or '5432').strip()
+        if host and user and dbname:
+            auth = f"{quote(user, safe='')}:{quote(password, safe='')}" if password else quote(user, safe='')
+            ssl_q = '?sslmode=require' if is_vercel_runtime() and host not in ('localhost', '127.0.0.1') else ''
+            return f"postgresql://{auth}@{host}:{port}/{quote(dbname, safe='')}{ssl_q}"
+
     return None
 
 

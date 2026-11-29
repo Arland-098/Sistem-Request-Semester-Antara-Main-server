@@ -82,6 +82,22 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 'postgresql://u:p@ep-test.neon.tech/neondb?sslmode=require',
             )
 
+        with patch.dict(
+            os.environ,
+            {
+                'VERCEL': '1',
+                'POSTGRES_HOST': 'ep-demo.neon.tech',
+                'POSTGRES_USER': 'neondb_owner',
+                'POSTGRES_PASSWORD': 'p@ss/word',
+                'POSTGRES_DATABASE': 'neondb',
+            },
+            clear=True,
+        ):
+            self.assertEqual(
+                _resolve_db_url(),
+                'postgresql://neondb_owner:p%40ss%2Fword@ep-demo.neon.tech:5432/neondb?sslmode=require',
+            )
+
         sql = "SELECT * FROM users WHERE username = ? AND username LIKE '1251420%' AND note = 'kenapa?'"
         self.assertEqual(
             translate_placeholders(sql),
