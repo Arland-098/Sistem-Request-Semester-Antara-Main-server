@@ -48,16 +48,44 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         return self.client.get('/logout', follow_redirects=True)
 
     def test_postgres_helpers_and_vercel_tmp_fallback(self):
+        from config import _resolve_db_url
+
         self.assertEqual(
             normalize_database_url('postgres://user:pass@host/db?sslmode=require'),
             'postgresql://user:pass@host/db?sslmode=require',
         )
+        self.assertEqual(
+            normalize_database_url(
+                '"postgres://postgres.abc:secret@pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x&pgbouncer=true"'
+            ),
+            'postgresql://postgres.abc:secret@pooler.supabase.com:6543/postgres?sslmode=require',
+        )
+        self.assertEqual(
+            normalize_database_url('postgresql+psycopg://user:pass@host/db?connect_timeout=15&schema=public'),
+            'postgresql://user:pass@host/db?connect_timeout=15',
+        )
         self.assertIsNone(normalize_database_url('   '))
 
-        sql = "SELECT * FROM users WHERE username = ? AND note = 'kenapa?'"
+        with patch.dict(
+            os.environ,
+            {
+                'DATABASE_URL': '',
+                'POSTGRES_URL': '',
+                'PRISMA_DATABASE_URL': 'prisma+postgres://accelerate.prisma-data.net/?api_key=xyz',
+                'SA_CUSTOM_POSTGRES_URL': 'postgres://u:p@ep-test.neon.tech/neondb?sslmode=require&pgbouncer=true',
+                'SA_CUSTOM_POSTGRES_URL_NO_SSL': 'postgres://u:p@ep-test.neon.tech/neondb',
+            },
+            clear=True,
+        ):
+            self.assertEqual(
+                _resolve_db_url(),
+                'postgresql://u:p@ep-test.neon.tech/neondb?sslmode=require',
+            )
+
+        sql = "SELECT * FROM users WHERE username = ? AND username LIKE '1251420%' AND note = 'kenapa?'"
         self.assertEqual(
             translate_placeholders(sql),
-            "SELECT * FROM users WHERE username = %s AND note = 'kenapa?'",
+            "SELECT * FROM users WHERE username = %s AND username LIKE '1251420%%' AND note = 'kenapa?'",
         )
 
         with patch.dict(os.environ, {'VERCEL': '1', 'DATABASE_PATH': ''}, clear=False):

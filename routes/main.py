@@ -1,5 +1,6 @@
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, make_response, render_template, request
 
+from database.connection import get_db_url
 from routes.decorators import get_logged_in_user, login_required, normalize_role
 from services import get_announcements, get_courses_grouped_by_semester, get_programs
 
@@ -34,4 +35,6 @@ def index():
 
 @main_bp.route('/health')
 def health():
-    return jsonify({'status': 'ok'}), 200
+    resp = make_response(jsonify({'status': 'ok'}), 200)
+    resp.headers['X-DB-Backend'] = 'postgres' if get_db_url() else 'sqlite'
+    return resp

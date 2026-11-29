@@ -280,7 +280,7 @@ def _parse_dt(val) -> datetime.datetime | None:
     if not val:
         return None
     if isinstance(val, datetime.datetime):
-        return val
+        return val.replace(tzinfo=None)
     text = str(val).strip()
     for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d'):
         try:

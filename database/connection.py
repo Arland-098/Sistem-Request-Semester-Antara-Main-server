@@ -21,7 +21,8 @@ _UNSET = object()
 
 
 def translate_placeholders(sql: str) -> str:
-    """Translate SQLite '?' placeholders outside single-quoted literals to '%s' for PostgreSQL."""
+    """Translate SQLite '?' placeholders outside single-quoted literals to '%s' for PostgreSQL,
+    and escape literal '%' as '%%' for psycopg v3 parameter binding."""
     out: list[str] = []
     in_quote = False
     i = 0
@@ -37,6 +38,8 @@ def translate_placeholders(sql: str) -> str:
             in_quote = not in_quote
         elif ch == '?' and not in_quote:
             out.append('%s')
+        elif ch == '%':
+            out.append('%%')
         else:
             out.append(ch)
         i += 1
@@ -169,12 +172,12 @@ def _init_postgres_schema(conn: CompatConnection) -> None:
             SELECT COUNT(*) AS cnt FROM information_schema.tables
             WHERE table_schema = 'public'
               AND table_name IN (
-                  'invoices', 'programs', 'announcements',
+                  'system_config', 'invoices', 'programs', 'announcements',
                   'student_grades', 'course_equivalences', 'course_proposals'
               )
             """
         ).fetchone()['cnt']
-        if tbl_cnt < 6:
+        if tbl_cnt < 7:
             return False
 
         col_cnt = conn.execute(
