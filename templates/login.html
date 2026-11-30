@@ -11,26 +11,33 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <style>
         body {
-            background: #f0f2f5;
+            background: linear-gradient(180deg, #f3f5f8 0%, #e9edf2 100%);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
         }
         .login-wrapper {
             flex: 1;
-            padding: 35px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 16px;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 440px;
         }
         .login-card {
             background: #ffffff;
-            border-radius: 8px;
-            border: 1px solid #dce1e7;
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+            border-radius: 10px;
+            border: 1px solid #d9e0e7;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
             overflow: hidden;
         }
         .login-card-header {
             background: #1a1a1a;
             color: #ffffff;
-            padding: 20px 24px;
+            padding: 22px 26px;
             border-bottom: 3px solid #343a40;
             display: flex;
             align-items: center;
@@ -39,138 +46,119 @@
             width: 52px;
             margin-right: 14px;
         }
-        .demo-box {
+        .login-card-body {
+            padding: 28px 26px 26px;
+        }
+        .login-card-body .form-control {
+            height: 40px;
+            font-size: 13.5px;
+        }
+        .login-card-body .input-group-addon {
             background: #f8fafc;
-            border: 1px solid #d9e2ec;
-            border-left: 4px solid #24292e;
-            border-radius: 6px;
-            padding: 16px;
+            color: #475569;
+            min-width: 40px;
         }
-        .demo-table th, .demo-table td {
-            font-size: 11.5px !important;
-            padding: 7px 8px !important;
-            vertical-align: middle !important;
-        }
-        .code-pill {
-            background: #edf2f7;
-            color: #1a202c;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 11px;
+        .btn-login-submit {
             font-weight: 700;
+            font-size: 14px;
+            padding: 11px 16px;
+            background: #24292e;
+            border-color: #1a1a1a;
+            border-radius: 4px;
+            letter-spacing: 0.2px;
+        }
+        .btn-login-submit:hover,
+        .btn-login-submit:focus {
+            background: #111417;
+            border-color: #000;
+        }
+        .toggle-pw-btn {
+            cursor: pointer;
+            background: #f8fafc;
+            color: #64748b;
+            border-left: 0;
+        }
+        .toggle-pw-btn:hover {
+            color: #1e293b;
+        }
+        .login-meta-note {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #eef2f6;
+            font-size: 11.5px;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.5;
         }
     </style>
 </head>
 <body>
 
 <div class="login-wrapper">
-    <div class="container" style="max-width: 1040px;">
-        <div class="row">
-            <div class="col-md-5" style="margin-bottom: 20px;">
-                <div class="login-card">
-                    <div class="login-card-header">
-                        <img src="{{ url_for('static', filename='img/logo_client.png') }}" alt="Logo UIN Jakarta">
-                        <div>
-                            <div style="font-size:15px; font-weight:700; letter-spacing:0.3px;">PORTAL AKADEMIK e-SEMESTA</div>
-                            <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Sistem Pengajuan Semester Antara &mdash; UIN Jakarta</div>
-                        </div>
-                    </div>
-
-                    <div style="padding: 24px;">
-                        <h4 style="margin-top:0; font-weight:700; color:#1a1a1a;">
-                            <i class="fa fa-lock"></i> Masuk ke Sistem
-                        </h4>
-                        <p class="text-muted" style="font-size:12px; margin-bottom:18px;">
-                            Silakan login menggunakan akun <b>Username / Email / NIM / NIP</b> dan password sesuai peran Anda.
-                        </p>
-
-                        {% with messages = get_flashed_messages(with_categories=true) %}
-                            {% if messages %}
-                                {% for category, message in messages %}
-                                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible" role="alert" style="font-size:12px; padding:10px 12px;">
-                                        <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                                        {{ message }}
-                                    </div>
-                                {% endfor %}
-                            {% endif %}
-                        {% endwith %}
-
-                        <form method="POST" action="{{ url_for('auth.login') }}">
-                            {% if next_url %}
-                                <input type="hidden" name="next" value="{{ next_url }}">
-                            {% endif %}
-
-                            <div class="form-group">
-                                <label for="identifier" style="font-size:12px;">Username / Email / NIM / NIP</label>
-                                <div class="input-group">
-                                    <span class="input-group-addon"><i class="fa fa-user"></i></span>
-                                    <input type="text" id="identifier" name="identifier" class="form-control"
-                                           value="{{ last_identifier }}" required autofocus
-                                           placeholder="Contoh: 1084729301 atau dpa@uinjkt.ac.id">
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="password" style="font-size:12px;">Password</label>
-                                <div class="input-group">
-                                    <span class="input-group-addon"><i class="fa fa-key"></i></span>
-                                    <input type="password" id="password" name="password" class="form-control"
-                                           required placeholder="Masukkan password">
-                                </div>
-                            </div>
-
-                            <button type="submit" class="btn btn-primary btn-block" style="font-weight:700; padding:10px; background:#24292e; border-color:#1a1a1a;">
-                                <i class="fa fa-sign-in"></i> Masuk Sekarang
-                            </button>
-                        </form>
-                    </div>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-card-header">
+                <img src="{{ url_for('static', filename='img/logo_client.png') }}" alt="Logo UIN Jakarta">
+                <div>
+                    <div style="font-size:15.5px; font-weight:700; letter-spacing:0.3px;">PORTAL AKADEMIK e-SEMESTA</div>
+                    <div style="font-size:11.5px; color:#cbd5e1; margin-top:2px;">Sistem Pengajuan Semester Antara &mdash; UIN Jakarta</div>
                 </div>
             </div>
 
-            <div class="col-md-7">
-                <div class="demo-box">
-                    <h5 style="margin-top:0; font-weight:700; color:#1a1a1a;">
-                        <i class="fa fa-id-card-o"></i> Daftar Akun Demo Simulasi (4 Tipe Mahasiswa + 5 Peran Pengelola)
-                    </h5>
-                    <p style="font-size:12px; color:#4a5568; margin-bottom:12px;">
-                        Tersedia <b>4 tipe akun Mahasiswa berbeda</b> untuk simulasi presentasi bersama serta 5 peran pengelola (login memakai <b>Username / NIM</b> maupun <b>Email</b>). Klik <b>Isi</b> untuk mengisi otomatis.
-                    </p>
+            <div class="login-card-body">
+                <h4 style="margin-top:0; margin-bottom:6px; font-weight:700; color:#1a1a1a;">
+                    <i class="fa fa-lock"></i> Masuk ke Sistem
+                </h4>
+                <p class="text-muted" style="font-size:12.5px; margin-bottom:20px;">
+                    Silakan masuk menggunakan <b>NIM / NIP / Email</b> dan kata sandi akun Portal Akademik Anda.
+                </p>
 
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover demo-table" style="margin-bottom:0; background:#fff;">
-                            <thead>
-                                <tr>
-                                    <th>Peran &amp; Tipe Simulasi</th>
-                                    <th>Username / Email</th>
-                                    <th>Password</th>
-                                    <th class="text-center" style="width:55px;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for acc in demo_accounts %}
-                                <tr {% if acc.role == 'mahasiswa' %}style="background:#f8fbff;"{% endif %}>
-                                    <td>
-                                        <b>{{ acc.label }}</b><br>
-                                        <small class="text-muted" style="font-size:10.5px;">{{ acc.desc }}</small>
-                                    </td>
-                                    <td>
-                                        <span class="code-pill">{{ acc.username }}</span><br>
-                                        <small class="text-muted">{{ acc.email }}</small>
-                                    </td>
-                                    <td><span class="code-pill">{{ acc.password }}</span></td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-xs btn-default"
-                                                onclick="fillDemoLogin('{{ acc.username }}', '{{ acc.password }}')"
-                                                title="Isi form login dengan akun {{ acc.label }}">
-                                            <i class="fa fa-magic"></i> Isi
-                                        </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible" role="alert" style="font-size:12px; padding:10px 12px;">
+                                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    {% if next_url %}
+                        <input type="hidden" name="next" value="{{ next_url }}">
+                    {% endif %}
+
+                    <div class="form-group">
+                        <label for="identifier" style="font-size:12.5px; font-weight:600; color:#334155;">Username / Email / NIM / NIP</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="fa fa-user"></i></span>
+                            <input type="text" id="identifier" name="identifier" class="form-control"
+                                   value="{{ last_identifier }}" required autofocus
+                                   placeholder="Masukkan NIM, NIP, atau Email institusi">
+                        </div>
                     </div>
+
+                    <div class="form-group" style="margin-bottom:22px;">
+                        <label for="password" style="font-size:12.5px; font-weight:600; color:#334155;">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="fa fa-key"></i></span>
+                            <input type="password" id="password" name="password" class="form-control"
+                                   required placeholder="Masukkan password">
+                            <span class="input-group-addon toggle-pw-btn" id="togglePassword" title="Tampilkan / Sembunyikan Password">
+                                <i class="fa fa-eye" id="togglePasswordIcon"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-login-submit">
+                        <i class="fa fa-sign-in"></i> Masuk Sekarang
+                    </button>
+                </form>
+
+                <div class="login-meta-note">
+                    Layanan Semester Antara &bull; {{ active_semester }}<br>
+                    UIN Syarif Hidayatullah Jakarta
                 </div>
             </div>
         </div>
@@ -189,11 +177,18 @@
 <script src="{{ url_for('static', filename='js/jquery-2.2.3.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
 <script>
-function fillDemoLogin(username, password) {
-    document.getElementById('identifier').value = username;
-    document.getElementById('password').value = password;
-    document.getElementById('identifier').focus();
-}
+(function() {
+    var btn = document.getElementById('togglePassword');
+    var input = document.getElementById('password');
+    var icon = document.getElementById('togglePasswordIcon');
+    if (btn && input && icon) {
+        btn.addEventListener('click', function() {
+            var isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'fa fa-eye-slash' : 'fa fa-eye';
+        });
+    }
+})();
 </script>
 </body>
 </html>

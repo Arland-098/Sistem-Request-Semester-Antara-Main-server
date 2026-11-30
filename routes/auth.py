@@ -1,7 +1,6 @@
 import secrets
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from database.seed import DEMO_ACCOUNTS_INFO
 from routes.decorators import ROLE_LABELS, get_logged_in_user, normalize_role
 from services import authenticate_user
 
@@ -30,7 +29,6 @@ def login():
             flash(error or "Login gagal.", "danger")
             return render_template(
                 'login.html',
-                demo_accounts=DEMO_ACCOUNTS_INFO,
                 next_url=next_url,
                 last_identifier=identifier,
             )
@@ -49,7 +47,6 @@ def login():
 
     return render_template(
         'login.html',
-        demo_accounts=DEMO_ACCOUNTS_INFO,
         next_url=next_url,
         last_identifier='',
     )

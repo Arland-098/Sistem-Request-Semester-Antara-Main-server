@@ -148,22 +148,23 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertIn('%s', called_sql)
         self.assertIn('RETURNING id', called_sql)
 
-    def test_unauthenticated_protection_and_login_page_6_demo_accounts(self):
+    def test_unauthenticated_protection_and_clean_login_page(self):
         with self.client.get('/health') as res_health:
             self.assertEqual(res_health.status_code, 200)
             self.assertEqual(res_health.get_json(), {'status': 'ok'})
 
         with self.client.get('/login') as res_login:
             self.assertEqual(res_login.status_code, 200)
-            for marker in (
-                b'1084729301', b'mahasiswa@uinjkt.ac.id', b'mhs123',
-                b'dpa1', b'dpa@uinjkt.ac.id', b'dpa123',
-                b'dosen1', b'dosen@uinjkt.ac.id', b'dosen123',
-                b'prodi', b'prodi@uinjkt.ac.id', b'prodi123',
-                b'keuangan', b'keuangan@uinjkt.ac.id', b'keuangan123',
-                b'superadmin', b'superadmin@uinjkt.ac.id', b'superadmin123',
+            self.assertIn(b'Masuk ke Sistem', res_login.data)
+            self.assertIn(b'name="identifier"', res_login.data)
+            self.assertIn(b'name="password"', res_login.data)
+            # Production-clean login page must NOT expose demo credentials/passwords
+            for secret_marker in (
+                b'mhs123', b'dpa123', b'dosen123',
+                b'prodi123', b'keuangan123', b'superadmin123',
+                b'Daftar Akun Demo',
             ):
-                self.assertIn(marker, res_login.data)
+                self.assertNotIn(secret_marker, res_login.data)
 
         for static_path, mime_fragment in {
             '/static/css/app.css': 'text/css',
@@ -803,10 +804,10 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
     def test_four_student_demo_types_and_sem1_to_5_grades(self):
         from services import get_student_assessment_results
 
-        # 1. All 4 student simulation accounts appear on /login
+        # 1. Public /login does not leak student demo NIMs or passwords
         login_html = self.client.get('/login').data.decode('utf-8')
         for nim in ('1084729301', '1093847152', '1072918463', '1065829174'):
-            self.assertIn(nim, login_html)
+            self.assertNotIn(nim, login_html)
 
         # 2. Each of the 4 students has all 43 TI courses in Sem 1-5 graded (mixing above B & below B) and Sem 6 empty
         signatures = set()
