@@ -191,21 +191,33 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
     def test_login_by_nim_nip_only_wrong_password_and_logout(self):
         res_bad = self._login('1084729301', 'salah')
-        self.assertIn(b'NIM / NIP atau password salah', res_bad.data)
+        self.assertIn(b'NIM / NIP / Username atau password salah', res_bad.data)
         self.assertEqual(self.client.get('/').status_code, 302)
 
-        # Plain username & email must NOT work anymore (strictly NIM / NIP)
+        # Email must NOT work (only NIM / NIP, plus username for staff/dosen/admin roles)
         for rejected_id, pw in (
-            ('dpa1', 'dpa123'),
             ('dpa@uinjkt.ac.id', 'dpa123'),
-            ('prodi', 'prodi123'),
             ('prodi@uinjkt.ac.id', 'prodi123'),
+            ('mahasiswa@uinjkt.ac.id', 'mhs123'),
         ):
             res_rej = self._login(rejected_id, pw)
-            self.assertIn(b'NIM / NIP atau password salah', res_rej.data)
+            self.assertIn(b'NIM / NIP / Username atau password salah', res_rej.data)
             self.assertEqual(self.client.get('/').status_code, 302)
 
-        # DPA login using NIP
+        # DPA, Dosen, Prodi, Keuangan, & Super Admin can login using username
+        for staff_username, pw, expected_path in (
+            ('dpa1', 'dpa123', '/dpa'),
+            ('dosen1', 'dosen123', '/dosen'),
+            ('prodi', 'prodi123', '/prodi/monitoring'),
+            ('keuangan', 'keuangan123', '/keuangan/pembayaran'),
+            ('superadmin', 'superadmin123', '/admin/users'),
+        ):
+            res_staff = self._login(staff_username, pw)
+            self.assertEqual(res_staff.status_code, 200)
+            self.assertEqual(self.client.get(expected_path).status_code, 200, f'{staff_username} failed on {expected_path}')
+            self._logout()
+
+        # DPA login using NIP still works
         res_dpa = self._login('197904102006042001', 'dpa123')
         self.assertEqual(res_dpa.status_code, 200)
         self.assertIn(b'Dosen Pembimbing Akademik (DPA)', res_dpa.data)
@@ -265,7 +277,12 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertIn(b'Akses ditolak', res.data, f'Keuangan should be blocked from {forbidden}')
         self._logout()
 
-        # 6. Super Admin
+        # 6. Super Admin (supports both username 'superadmin' and NIP 'SUPERADMIN-01')
+        res_super_user = self._login('superadmin', 'superadmin123')
+        self.assertEqual(res_super_user.status_code, 200)
+        self.assertEqual(self.client.get('/admin/users').status_code, 200)
+        self._logout()
+
         self._login('SUPERADMIN-01', 'superadmin123')
         for allowed in (
             '/', '/katalog', '/usulan', '/krs', '/dpa', '/dosen',
