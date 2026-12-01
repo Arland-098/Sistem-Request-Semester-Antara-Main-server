@@ -23,15 +23,16 @@ def authenticate_user(nim_nip: str, password: str):
             '''
             SELECT * FROM users
             WHERE LOWER(TRIM(nim_nip)) = LOWER(?)
+               OR (role IN ('dpa', 'dosen', 'prodi', 'keuangan', 'superadmin') AND LOWER(TRIM(username)) = LOWER(?))
             LIMIT 1
             ''',
-            (clean_nim,),
+            (clean_nim, clean_nim),
         ).fetchone()
     finally:
         conn.close()
 
     if not user or not verify_password(user['password'], password):
-        return None, "NIM / NIP atau password salah."
+        return None, "NIM / NIP / Username atau password salah."
 
     if user['is_active'] == 0:
         return None, "Akun Anda sedang dinonaktifkan. Hubungi Super Admin."
