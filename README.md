@@ -147,16 +147,16 @@ Karena kode sudah dipisahkan berdasarkan peran dan tanggung jawab, menambah fitu
 
 ## 🔐 Autentikasi & 6 Akun Demo (Sesuai Dokumen PDF + Super Admin)
 
-Seluruh halaman utama dilindungi oleh autentikasi berbasis Flask `session` (menggunakan `SECRET_KEY` dari `.env` / Environment Variables). Di halaman `/login`, tersedia kotak info berisi 6 akun demo (5 Aktor Resmi Dokumen Spesifikasi + Super Admin):
+Seluruh halaman utama dilindungi oleh autentikasi berbasis Flask `session` (menggunakan `SECRET_KEY` dari `.env` / Environment Variables) dengan login menggunakan **NIM / NIP**:
 
-| Peran | Username | Email | Password | Hak Akses |
+| Peran | NIM / NIP (Login) | Email | Password | Hak Akses |
 | :--- | :--- | :--- | :--- | :--- |
 | **Mahasiswa** | `1084729301` | `mahasiswa@uinjkt.ac.id` | `mhs123` | Lihat pengumuman & katalog Prodi/lintas Prodi, usul MK baru, isi/ubah KRS, pantau VA & cetak KRS sah |
-| **Dosen PA (DPA)** | `dpa1` | `dpa@uinjkt.ac.id` | `dpa123` | Memeriksa riwayat IPK/SKS/sanksi mahasiswa bimbingan & menyetujui/menolak KRS (UC-DPA-02) |
-| **Dosen Pengampu** | `dosen1` | `dosen@uinjkt.ac.id` | `dosen123` | Konfirmasi kesediaan mengajar (FR-10), kelas dispensasi `<10` (FR-11), & daftar peserta lunas (FR-12) |
-| **Program Studi** | `prodi` | `prodi@uinjkt.ac.id` | `prodi123` | Kelola pengumuman, periode, usulan MK & ekuivalensi, katalog MK, jadwal/ruang, evaluasi kuota & rekap CSV |
-| **Bagian Keuangan** | `keuangan` | `keuangan@uinjkt.ac.id` | `keuangan123` | Atur tarif SKS (Non-Kesehatan/Kesehatan), terbitkan/pantau tagihan VA kelas buka, rekonsiliasi & cek Expired |
-| **Super Admin** | `superadmin` | `superadmin@uinjkt.ac.id` | `superadmin123` | Akses penuh seluruh sistem, manajemen pengguna (`/admin/users`), master mahasiswa/nilai, dosen, & prodi |
+| **Dosen PA (DPA)** | `197904102006042001` | `dpa@uinjkt.ac.id` | `dpa123` | Memeriksa riwayat IPK/SKS/sanksi mahasiswa bimbingan & menyetujui/menolak KRS (UC-DPA-02) |
+| **Dosen Pengampu** | `198003152006042002` | `dosen@uinjkt.ac.id` | `dosen123` | Konfirmasi kesediaan mengajar (FR-10), kelas dispensasi `<10` (FR-11), & daftar peserta lunas (FR-12) |
+| **Program Studi** | `197805122005012001` | `prodi@uinjkt.ac.id` | `prodi123` | Kelola pengumuman, periode, usulan MK & ekuivalensi, katalog MK, jadwal/ruang, evaluasi kuota & rekap CSV |
+| **Bagian Keuangan** | `KEUANGAN-BPK-01` | `keuangan@uinjkt.ac.id` | `keuangan123` | Atur tarif SKS (Non-Kesehatan/Kesehatan), terbitkan/pantau tagihan VA kelas buka, rekonsiliasi & cek Expired |
+| **Super Admin** | `SUPERADMIN-01` | `superadmin@uinjkt.ac.id` | `superadmin123` | Akses penuh seluruh sistem, manajemen pengguna (`/admin/users`), master mahasiswa/nilai, dosen, & prodi |
 
 ---
 

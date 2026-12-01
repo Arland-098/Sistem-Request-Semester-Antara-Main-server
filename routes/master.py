@@ -3,6 +3,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from routes.decorators import roles_required
 from services import (
     VALID_GRADES,
+    apply_avatar_form_action,
     create_program,
     create_user,
     delete_user,
@@ -112,6 +113,14 @@ def mahasiswa_edit(user_id: int):
         status_sanksi=status_sanksi,
     )
     flash(message, 'success' if success else 'danger')
+    if success:
+        av_ok, av_msg = apply_avatar_form_action(
+            user_id,
+            file_storage=request.files.get('avatar'),
+            clear_flag=request.form.get('clear_avatar') == '1',
+        )
+        if av_msg:
+            flash(av_msg, 'success' if av_ok else 'danger')
     return redirect(url_for('master.mahasiswa_list'))
 
 
@@ -190,6 +199,14 @@ def dosen_edit(user_id: int):
         prodi_code=request.form.get('prodi_code'),
     )
     flash(message, 'success' if success else 'danger')
+    if success:
+        av_ok, av_msg = apply_avatar_form_action(
+            user_id,
+            file_storage=request.files.get('avatar'),
+            clear_flag=request.form.get('clear_avatar') == '1',
+        )
+        if av_msg:
+            flash(av_msg, 'success' if av_ok else 'danger')
     return redirect(url_for('master.dosen_list'))
 
 

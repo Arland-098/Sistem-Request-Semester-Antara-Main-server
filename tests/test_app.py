@@ -1,4 +1,5 @@
 import datetime
+import io
 import os
 import sqlite3
 import tempfile
@@ -37,10 +38,10 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             if os.path.exists(path):
                 os.unlink(path)
 
-    def _login(self, identifier: str, password: str):
+    def _login(self, nim_nip: str, password: str):
         return self.client.post(
             '/login',
-            data={'identifier': identifier, 'password': password},
+            data={'nim_nip': nim_nip, 'password': password},
             follow_redirects=True,
         )
 
@@ -156,7 +157,8 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         with self.client.get('/login') as res_login:
             self.assertEqual(res_login.status_code, 200)
             self.assertIn(b'Masuk ke Sistem', res_login.data)
-            self.assertIn(b'name="identifier"', res_login.data)
+            self.assertIn(b'name="nim_nip"', res_login.data)
+            self.assertNotIn(b'name="identifier"', res_login.data)
             self.assertIn(b'name="password"', res_login.data)
             # Production-clean login page must NOT expose demo credentials/passwords
             for secret_marker in (
@@ -187,12 +189,24 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertEqual(res.status_code, 302, f'Expected redirect on {protected_path}')
             self.assertIn('/login', res.headers['Location'])
 
-    def test_login_by_username_or_email_wrong_password_and_logout(self):
+    def test_login_by_nim_nip_only_wrong_password_and_logout(self):
         res_bad = self._login('1084729301', 'salah')
-        self.assertIn(b'Username/email atau password salah', res_bad.data)
+        self.assertIn(b'NIM / NIP atau password salah', res_bad.data)
         self.assertEqual(self.client.get('/').status_code, 302)
 
-        res_dpa = self._login('dpa@uinjkt.ac.id', 'dpa123')
+        # Plain username & email must NOT work anymore (strictly NIM / NIP)
+        for rejected_id, pw in (
+            ('dpa1', 'dpa123'),
+            ('dpa@uinjkt.ac.id', 'dpa123'),
+            ('prodi', 'prodi123'),
+            ('prodi@uinjkt.ac.id', 'prodi123'),
+        ):
+            res_rej = self._login(rejected_id, pw)
+            self.assertIn(b'NIM / NIP atau password salah', res_rej.data)
+            self.assertEqual(self.client.get('/').status_code, 302)
+
+        # DPA login using NIP
+        res_dpa = self._login('197904102006042001', 'dpa123')
         self.assertEqual(res_dpa.status_code, 200)
         self.assertIn(b'Dosen Pembimbing Akademik (DPA)', res_dpa.data)
 
@@ -202,7 +216,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         res_open = self.client.post(
             '/login',
-            data={'identifier': 'prodi@uinjkt.ac.id', 'password': 'prodi123', 'next': '//evil.com'},
+            data={'nim_nip': '197805122005012001', 'password': 'prodi123', 'next': '//evil.com'},
         )
         self.assertEqual(res_open.status_code, 302)
         self.assertFalse(res_open.headers['Location'].startswith('//evil.com'))
@@ -218,7 +232,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 2. DPA (Dosen Pembimbing Akademik)
-        self._login('dpa1', 'dpa123')
+        self._login('197904102006042001', 'dpa123')
         self.assertEqual(self.client.get('/dpa').status_code, 200)
         for forbidden in ('/krs', '/usulan', '/dosen', '/prodi/monitoring', '/keuangan/pembayaran', '/master/mahasiswa', '/admin/users'):
             res = self.client.get(forbidden, follow_redirects=True)
@@ -226,7 +240,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 3. Dosen Pengampu
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         self.assertEqual(self.client.get('/dosen').status_code, 200)
         for forbidden in ('/krs', '/dpa', '/prodi/monitoring', '/prodi/katalog', '/keuangan/pembayaran', '/admin/users'):
             res = self.client.get(forbidden, follow_redirects=True)
@@ -234,7 +248,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 4. Program Studi / Admin Prodi
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         for allowed in ('/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog', '/prodi/jadwal_ruang', '/prodi/monitoring', '/prodi/rekap'):
             self.assertEqual(self.client.get(allowed).status_code, 200, f'Prodi failed on {allowed}')
         for forbidden in ('/krs', '/dpa', '/dosen', '/keuangan/tarif', '/keuangan/pembayaran', '/master/mahasiswa', '/admin/users'):
@@ -243,7 +257,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 5. Bagian Keuangan
-        self._login('keuangan', 'keuangan123')
+        self._login('KEUANGAN-BPK-01', 'keuangan123')
         for allowed in ('/keuangan/tarif', '/keuangan/pembayaran'):
             self.assertEqual(self.client.get(allowed).status_code, 200)
         for forbidden in ('/krs', '/dpa', '/dosen', '/prodi/katalog', '/prodi/monitoring', '/master/mahasiswa', '/admin/users'):
@@ -252,7 +266,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 6. Super Admin
-        self._login('superadmin', 'superadmin123')
+        self._login('SUPERADMIN-01', 'superadmin123')
         for allowed in (
             '/', '/katalog', '/usulan', '/krs', '/dpa', '/dosen',
             '/prodi/pengumuman', '/prodi/periode', '/prodi/usulan', '/prodi/katalog',
@@ -384,7 +398,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 2. DPA (dpa1) rejects first (BR-04), IHSAN re-submits, then DPA approves WITHOUT creating premature VA (BR-08)!
-        self._login('dpa1', 'dpa123')
+        self._login('197904102006042001', 'dpa123')
         res_dpa_list = self.client.get('/dpa')
         self.assertIn(b'IHSAN MUBAROK', res_dpa_list.data)
         self.assertIn(b'DANUARDI SAPUTRO', res_dpa_list.data)
@@ -407,7 +421,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # DPA approves -> BR-08: NO invoice yet because registration is still open & classes not finalized!
-        self._login('dpa1', 'dpa123')
+        self._login('197904102006042001', 'dpa123')
         res_acc = self.client.post(f'/dpa/approve/{app_id}', follow_redirects=True)
         self.assertIn(b'DISETUJUI DPA', res_acc.data)
         with self.app.app_context():
@@ -420,7 +434,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 3. Prodi approves proposal, tests UC-PRD-07 Eksepsi 1a lock before closure, then closes registration
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         with self.app.app_context():
             dosen1 = get_user_by_username('dosen1')
         res_rev_prop = self.client.post(
@@ -450,14 +464,14 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 4. Dosen Pengampu confirms FR-10 regular class (TIF3104) & FR-11 dispensation (FST6091106)
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         self.client.post(f"/dosen/confirm/{by_code['TIF3104']['id']}", data={'agreed': '1'}, follow_redirects=True)
         res_disp_acc = self.client.post(f'/dosen/dispensasi/{c_small}', data={'agreed': '1'}, follow_redirects=True)
         self.assertIn(b'BERSEDIA MENGAJAR KELAS DISPENSASI', res_disp_acc.data)
         self._logout()
 
         # 5. Prodi finalizes Dispensasi Buka -> BR-08 immediately issues VA for IHSAN (7 SKS * 220000 = 1.540.000, BSI)!
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         res_disp_open = self.client.post(f'/prodi/status/{c_small}', data={'status': 'Dispensasi Buka'}, follow_redirects=True)
         self.assertIn(b'Dispensasi Buka', res_disp_open.data)
 
@@ -473,7 +487,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 6. Bagian Keuangan reconciles payment to Lunas (Auto-Check 4)
-        self._login('keuangan', 'keuangan123')
+        self._login('KEUANGAN-BPK-01', 'keuangan123')
         res_pay = self.client.post(
             f"/keuangan/rekonsiliasi/{inv['id']}",
             data={'ref_no': 'BSI-REF-2026-01', 'notes': 'Lunas test'},
@@ -483,12 +497,12 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         # Also open FST6091103 & test BR-10 Expired on one of the 10 seeded approved students
         self._logout()
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         c_sbd = by_code['FST6091103']['id']
         self.client.post(f'/prodi/status/{c_sbd}', data={'status': 'Dibuka'}, follow_redirects=True)
         self._logout()
 
-        self._login('keuangan', 'keuangan123')
+        self._login('KEUANGAN-BPK-01', 'keuangan123')
         self.client.post('/keuangan/sync_va', follow_redirects=True)
         with self.app.app_context():
             stu1 = get_user_by_username('1051900001')
@@ -503,7 +517,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 7. Dosen Pengampu now sees IHSAN as official paid participant (FR-12)
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         dosen_html = self.client.get('/dosen').data.decode('utf-8')
         self.assertIn('IHSAN MUBAROK', dosen_html)
         self._logout()
@@ -523,7 +537,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             ok, msg = submit_student_krs(med_stu['id'], [{'course_id': med_course['id'], 'jenis_pengambilan': 'Mata Kuliah Baru'}])
             self.assertTrue(ok, msg)
 
-        self._login('dpa1', 'dpa123')
+        self._login('197904102006042001', 'dpa123')
         with self.app.app_context():
             conn = get_db()
             try:
@@ -533,15 +547,15 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.client.post(f"/dpa/approve/{med_app['id']}", follow_redirects=True)
         self._logout()
 
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         self.client.post('/prodi/tutup', follow_redirects=True)
         self._logout()
 
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         # Set lecturer_id temporarily not needed if prodi requests after assigning, test dispensasi via superadmin
         self._logout()
 
-        self._login('superadmin', 'superadmin123')
+        self._login('SUPERADMIN-01', 'superadmin123')
         self.client.post(f"/dosen/dispensasi/{med_course['id']}", data={'agreed': '1'}, follow_redirects=True)
         self.client.post(f"/prodi/status/{med_course['id']}", data={'status': 'Dispensasi Buka'}, follow_redirects=True)
         with self.app.app_context():
@@ -592,13 +606,13 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             init_db(db_path=legacy_path, database_url=None)
             legacy_app = create_app({'TESTING': True, 'DATABASE_URL': None, 'DATABASE_PATH': legacy_path, 'SECRET_KEY': 'k'})
             client = legacy_app.test_client()
-            for uname, pw, marker in (
-                ('dpa1', 'dpa123', b'Dosen Pembimbing Akademik'),
-                ('prodi', 'prodi123', b'Program Studi'),
-                ('keuangan', 'keuangan123', b'Bagian Keuangan'),
+            for nim_nip, pw, marker in (
+                ('197904102006042001', 'dpa123', b'Dosen Pembimbing Akademik'),
+                ('197805122005012001', 'prodi123', b'Program Studi'),
+                ('KEUANGAN-BPK-01', 'keuangan123', b'Bagian Keuangan'),
                 ('1084729301', 'mhs123', b'IHSAN MUBAROK'),
             ):
-                res = client.post('/login', data={'identifier': uname, 'password': pw}, follow_redirects=True)
+                res = client.post('/login', data={'nim_nip': nim_nip, 'password': pw}, follow_redirects=True)
                 self.assertIn(marker, res.data)
                 client.get('/logout')
         finally:
@@ -607,41 +621,46 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
                 if os.path.exists(p):
                     os.unlink(p)
 
-    def test_sa_rules_modal_only_visible_for_mahasiswa_role(self):
+    def test_no_popout_announcements_spec_codes_or_siap_badge_on_ui(self):
+        import re
+
         self._login('1084729301', 'mhs123')
-        for path in ('/', '/krs'):
+        for path in ('/', '/krs', '/katalog', '/usulan', '/tagihan'):
             html = self.client.get(path).data.decode('utf-8')
-            self.assertIn('id="saRulesModal"', html)
-            self.assertIn('Ketentuan Semester Antara (FST UIN Jakarta)', html)
-            self.assertIn('Minimal Semester 4, disetujui Dosen PA', html)
-            self.assertIn('Saya Mengerti', html)
-            self.assertIn('Lihat Aturan SA', html)
-            self.assertIn('sessionStorage.getItem(storageKey)', html)
+            self.assertNotIn('id="saRulesModal"', html, f'Popout modal leaked on {path}')
+            self.assertNotIn('Lihat Aturan SA', html, f'Aturan button leaked on {path}')
+            self.assertIsNone(
+                re.search(r'\b(?:FR|NFR|UC|BR|SD|AD)-\d+|Auto-Check\b', html),
+                f'Spec code leaked on {path}',
+            )
+        home_html = self.client.get('/').data.decode('utf-8')
+        self.assertNotIn('Pengumuman Resmi Program Studi', home_html)
+        self.assertNotIn('> Siap<', home_html)
+        self.assertNotIn('</i> Siap</span>', home_html)
         self._logout()
 
-        for username, pw in (
-            ('dpa1', 'dpa123'),
-            ('dosen1', 'dosen123'),
-            ('prodi', 'prodi123'),
-            ('keuangan', 'keuangan123'),
-            ('superadmin', 'superadmin123'),
+        for nim_nip, pw in (
+            ('197904102006042001', 'dpa123'),
+            ('198003152006042002', 'dosen123'),
+            ('197805122005012001', 'prodi123'),
+            ('KEUANGAN-BPK-01', 'keuangan123'),
+            ('SUPERADMIN-01', 'superadmin123'),
         ):
-            self._login(username, pw)
+            self._login(nim_nip, pw)
             html = self.client.get('/').data.decode('utf-8')
-            self.assertNotIn('id="saRulesModal"', html, f'Modal leaked to {username}')
-            self.assertNotIn('Lihat Aturan SA', html, f'Button leaked to {username}')
+            self.assertNotIn('id="saRulesModal"', html, f'Modal leaked to {nim_nip}')
+            self.assertIsNone(
+                re.search(r'\b(?:FR|NFR|UC|BR|SD|AD)-\d+|Auto-Check\b', html),
+                f'Spec code leaked to {nim_nip}',
+            )
             self._logout()
 
-        self._login('superadmin', 'superadmin123')
-        self.assertNotIn('id="saRulesModal"', self.client.get('/krs').data.decode('utf-8'))
-        self._logout()
-
-    def test_mahasiswa_home_shows_announcements_and_filtered_catalog_instead_of_module_table(self):
+    def test_mahasiswa_home_shows_filtered_catalog_instead_of_module_table(self):
         self._login('1084729301', 'mhs123')
         home_res = self.client.get('/')
         self.assertEqual(home_res.status_code, 200)
         home_html = home_res.data.decode('utf-8')
-        self.assertIn('Pengumuman Resmi Program Studi', home_html)
+        self.assertNotIn('Pengumuman Resmi Program Studi', home_html)
         self.assertIn('Informasi Matakuliah Ditawarkan', home_html)
         self.assertIn('Paket Semester 1', home_html)
         self.assertNotIn('Daftar Modul &amp; Layanan Tersedia', home_html)
@@ -654,16 +673,16 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertNotIn('FST6091101', filtered_html)
         self._logout()
 
-        for username, password in [
-            ('dpa1', 'dpa123'),
-            ('dosen1', 'dosen123'),
-            ('prodi', 'prodi123'),
-            ('keuangan', 'keuangan123'),
-            ('superadmin', 'superadmin123'),
+        for nim_nip, password in [
+            ('197904102006042001', 'dpa123'),
+            ('198003152006042002', 'dosen123'),
+            ('197805122005012001', 'prodi123'),
+            ('KEUANGAN-BPK-01', 'keuangan123'),
+            ('SUPERADMIN-01', 'superadmin123'),
         ]:
-            self._login(username, password)
+            self._login(nim_nip, password)
             role_home = self.client.get('/').data.decode('utf-8')
-            self.assertIn('Daftar Modul', role_home, f'Module table missing for {username}')
+            self.assertIn('Daftar Modul', role_home, f'Module table missing for {nim_nip}')
             self.assertNotIn('Informasi Matakuliah Ditawarkan', role_home)
             self._logout()
 
@@ -689,7 +708,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 3. Dosen Pengampu (dosen1) grades seeded official paid student REVAND (FST6091501) -> Lulus (A)
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         res_sheet = self.client.get('/dosen/penilaian')
         self.assertEqual(res_sheet.status_code, 200)
         sheet_html = res_sheet.data.decode('utf-8')
@@ -729,7 +748,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 5. Simulate obstacle / fail override: dosen1 marks student Tidak Lulus (Gagal) due to attendance issue
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         res_fail = self.client.post(
             f"/dosen/penilaian/simpan/{revand_item['item_id']}",
             data={
@@ -758,7 +777,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 2. Prodi closes registration
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         res_tutup = self.client.post('/prodi/tutup', follow_redirects=True)
         self.assertIn(b'resmi DITUTUP', res_tutup.data)
         self._logout()
@@ -794,10 +813,10 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._logout()
 
         # 6. Non-student roles (Prodi, Dosen, Superadmin) remain unaffected
-        self._login('prodi', 'prodi123')
+        self._login('197805122005012001', 'prodi123')
         self.assertEqual(self.client.get('/prodi/monitoring').status_code, 200)
         self._logout()
-        self._login('dosen1', 'dosen123')
+        self._login('198003152006042002', 'dosen123')
         self.assertEqual(self.client.get('/dosen/penilaian').status_code, 200)
         self._logout()
 
@@ -845,6 +864,89 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         # All 4 student accounts must have distinct randomized grade profiles
         self.assertEqual(len(signatures), 4)
+
+    def test_profile_avatar_default_empty_per_user_isolation_and_upload_delete(self):
+        # Minimal valid 1x1 PNG & GIF binaries
+        sample_png = (
+            b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
+            b'\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00'
+            b'\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82'
+        )
+        sample_gif = b'GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;'
+
+        # 1. All seeded users start with avatar=None (default empty)
+        with self.app.app_context():
+            ihsan = get_user_by_username('1084729301')
+            danu = get_user_by_username('1093847152')
+            dpa = get_user_by_username('dpa1')
+            self.assertIsNone(ihsan['avatar'])
+            self.assertIsNone(danu['avatar'])
+            self.assertIsNone(dpa['avatar'])
+
+        # 2. Student 1 logs in: navbar & /profil show empty placeholder, never 25110120414.png
+        self._login('1084729301', 'mhs123')
+        prof_html = self.client.get('/profil').data.decode('utf-8')
+        self.assertIn('Belum ada foto profil (default kosong)', prof_html)
+        self.assertIn('avatar-placeholder', prof_html)
+        self.assertNotIn('25110120414.png', prof_html)
+        self.assertEqual(self.client.get(f"/profil/foto/{ihsan['id']}").status_code, 404)
+
+        # Reject invalid SVG / non-raster upload
+        res_bad = self.client.post(
+            '/profil/foto',
+            data={'avatar': (io.BytesIO(b'<svg></svg>'), 'evil.svg')},
+            content_type='multipart/form-data',
+            follow_redirects=True,
+        )
+        self.assertIn(b'Format foto tidak didukung', res_bad.data)
+
+        # Upload PNG for Student 1
+        res_up1 = self.client.post(
+            '/profil/foto',
+            data={'avatar': (io.BytesIO(sample_png), 'ihsan.png')},
+            content_type='multipart/form-data',
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil diperbarui', res_up1.data)
+        self.assertIn(f"/profil/foto/{ihsan['id']}", res_up1.data.decode('utf-8'))
+
+        img1 = self.client.get(f"/profil/foto/{ihsan['id']}")
+        self.assertEqual(img1.status_code, 200)
+        self.assertEqual(img1.mimetype, 'image/png')
+        self.assertEqual(img1.data, sample_png)
+        self._logout()
+
+        # 3. Student 2 logs in: STILL empty default! Uploading GIF does not overwrite Student 1
+        self._login('1093847152', 'mhs123')
+        prof2_html = self.client.get('/profil').data.decode('utf-8')
+        self.assertIn('Belum ada foto profil (default kosong)', prof2_html)
+        self.assertEqual(self.client.get(f"/profil/foto/{danu['id']}").status_code, 404)
+
+        self.client.post(
+            '/profil/foto',
+            data={'avatar': (io.BytesIO(sample_gif), 'danu.gif')},
+            content_type='multipart/form-data',
+            follow_redirects=True,
+        )
+        img2 = self.client.get(f"/profil/foto/{danu['id']}")
+        self.assertEqual(img2.status_code, 200)
+        self.assertEqual(img2.mimetype, 'image/gif')
+        self.assertEqual(img2.data, sample_gif)
+
+        # Student 1's photo remains unchanged (PNG)
+        img1_check = self.client.get(f"/profil/foto/{ihsan['id']}")
+        self.assertEqual(img1_check.mimetype, 'image/png')
+        self.assertEqual(img1_check.data, sample_png)
+        self._logout()
+
+        # 4. Student 1 deletes own photo -> resets to empty without affecting Student 2
+        self._login('1084729301', 'mhs123')
+        res_del = self.client.post('/profil/foto/hapus', follow_redirects=True)
+        self.assertIn(b'berhasil dikosongkan', res_del.data)
+        self.assertIn('Belum ada foto profil (default kosong)', res_del.data.decode('utf-8'))
+        self.assertEqual(self.client.get(f"/profil/foto/{ihsan['id']}").status_code, 404)
+        self.assertEqual(self.client.get(f"/profil/foto/{danu['id']}").status_code, 200)
+        self._logout()
 
 
 if __name__ == '__main__':

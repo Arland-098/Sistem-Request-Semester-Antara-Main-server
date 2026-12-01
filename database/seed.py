@@ -32,7 +32,7 @@ SEED_PROGRAMS = [
 # (username, raw_password, name, nim_nip, role, prodi, prodi_code, ipk, semester, status_sanksi, avatar, email, is_active)
 SEED_USERS = [
     # 6 Akun Demo Utama (5 Aktor Resmi PDF + Super Admin)
-    ('1084729301', 'mhs123', 'IHSAN MUBAROK', '1084729301', 'mahasiswa', 'Teknik Informatika', '60', 3.75, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'mahasiswa@uinjkt.ac.id', 1),
+    ('1084729301', 'mhs123', 'IHSAN MUBAROK', '1084729301', 'mahasiswa', 'Teknik Informatika', '60', 3.75, 6, 'Aktif Bebas Sanksi', None, 'mahasiswa@uinjkt.ac.id', 1),
     ('dpa1', 'dpa123', 'Anif Hanifa Setianingrum, M.Si.', '197904102006042001', 'dpa', 'Teknik Informatika', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'dpa@uinjkt.ac.id', 1),
     ('dosen1', 'dosen123', 'Luh Kesuma Wardhani, S.T., M.T.', '198003152006042002', 'dosen', 'Teknik Informatika', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'dosen@uinjkt.ac.id', 1),
     ('prodi', 'prodi123', 'Dr. Dewi Khairani, M.Sc.', '197805122005012001', 'prodi', 'Teknik Informatika', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'prodi@uinjkt.ac.id', 1),
@@ -40,19 +40,19 @@ SEED_USERS = [
     ('superadmin', 'superadmin123', 'Super Administrator Sistem', 'SUPERADMIN-01', 'superadmin', 'Universitas', '60', 0.0, 0, 'Aktif Bebas Sanksi', None, 'superadmin@uinjkt.ac.id', 1),
 
     # Mahasiswa tambahan untuk simulasi 4 tipe mahasiswa, alur DPA, Prodi (kuota >= 10), Keuangan, & SK Rektor 686/2025
-    ('1093847152', 'mhs123', 'DANUARDI SAPUTRO', '1093847152', 'mahasiswa', 'Teknik Informatika', '60', 3.65, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'danuardi@uinjkt.ac.id', 1),
-    ('1072918463', 'mhs123', 'MUHAMMAD BAGAS F', '1072918463', 'mahasiswa', 'Teknik Informatika', '60', 2.85, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'bagas@uinjkt.ac.id', 1),
-    ('1065829174', 'mhs123', 'REVAND RADITIYA D', '1065829174', 'mahasiswa', 'Teknik Informatika', '60', 3.58, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'revand@uinjkt.ac.id', 1),
-    ('1051900001', 'mhs123', 'AHMAD FAUZAN', '1051900001', 'mahasiswa', 'Teknik Informatika', '60', 3.40, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'fauzan@uinjkt.ac.id', 1),
-    ('1051900002', 'mhs123', 'SITI RAHMAWATI', '1051900002', 'mahasiswa', 'Teknik Informatika', '60', 3.52, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'rahmawati@uinjkt.ac.id', 1),
-    ('1051900003', 'mhs123', 'BUDI SANTOSO', '1051900003', 'mahasiswa', 'Teknik Informatika', '60', 3.21, 5, 'Aktif Bebas Sanksi', '25110120414.png', 'budi@uinjkt.ac.id', 1),
-    ('1051900004', 'mhs123', 'NADIA PUTRI', '1051900004', 'mahasiswa', 'Teknik Informatika', '60', 3.68, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'nadia@uinjkt.ac.id', 1),
-    ('1051900005', 'mhs123', 'RIZKY PRATAMA', '1051900005', 'mahasiswa', 'Teknik Informatika', '60', 3.15, 4, 'Aktif Bebas Sanksi', '25110120414.png', 'rizky@uinjkt.ac.id', 1),
-    ('1051900006', 'mhs123', 'AULIA KHAIRUNNISA', '1051900006', 'mahasiswa', 'Teknik Informatika', '60', 3.44, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'aulia@uinjkt.ac.id', 1),
-    ('1051900007', 'mhs123', 'FAJAR NUGROHO', '1051900007', 'mahasiswa', 'Teknik Informatika', '60', 3.10, 5, 'Aktif Bebas Sanksi', '25110120414.png', 'fajar@uinjkt.ac.id', 1),
-    ('1051900008', 'mhs123', 'DINDA LESTARI', '1051900008', 'mahasiswa', 'Teknik Informatika', '60', 3.35, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'dinda@uinjkt.ac.id', 1),
-    ('1051900009', 'mhs123', 'TEGAR WICAKSONO', '1051900009', 'mahasiswa', 'Teknik Informatika', '60', 3.28, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'tegar@uinjkt.ac.id', 1),
-    ('1051900010', 'mhs123', 'FARHAN MAULANA', '1051900010', 'mahasiswa', 'Teknik Informatika', '60', 3.48, 6, 'Aktif Bebas Sanksi', '25110120414.png', 'farhan@uinjkt.ac.id', 1),
+    ('1093847152', 'mhs123', 'DANUARDI SAPUTRO', '1093847152', 'mahasiswa', 'Teknik Informatika', '60', 3.65, 6, 'Aktif Bebas Sanksi', None, 'danuardi@uinjkt.ac.id', 1),
+    ('1072918463', 'mhs123', 'MUHAMMAD BAGAS F', '1072918463', 'mahasiswa', 'Teknik Informatika', '60', 2.85, 6, 'Aktif Bebas Sanksi', None, 'bagas@uinjkt.ac.id', 1),
+    ('1065829174', 'mhs123', 'REVAND RADITIYA D', '1065829174', 'mahasiswa', 'Teknik Informatika', '60', 3.58, 6, 'Aktif Bebas Sanksi', None, 'revand@uinjkt.ac.id', 1),
+    ('1051900001', 'mhs123', 'AHMAD FAUZAN', '1051900001', 'mahasiswa', 'Teknik Informatika', '60', 3.40, 6, 'Aktif Bebas Sanksi', None, 'fauzan@uinjkt.ac.id', 1),
+    ('1051900002', 'mhs123', 'SITI RAHMAWATI', '1051900002', 'mahasiswa', 'Teknik Informatika', '60', 3.52, 6, 'Aktif Bebas Sanksi', None, 'rahmawati@uinjkt.ac.id', 1),
+    ('1051900003', 'mhs123', 'BUDI SANTOSO', '1051900003', 'mahasiswa', 'Teknik Informatika', '60', 3.21, 5, 'Aktif Bebas Sanksi', None, 'budi@uinjkt.ac.id', 1),
+    ('1051900004', 'mhs123', 'NADIA PUTRI', '1051900004', 'mahasiswa', 'Teknik Informatika', '60', 3.68, 6, 'Aktif Bebas Sanksi', None, 'nadia@uinjkt.ac.id', 1),
+    ('1051900005', 'mhs123', 'RIZKY PRATAMA', '1051900005', 'mahasiswa', 'Teknik Informatika', '60', 3.15, 4, 'Aktif Bebas Sanksi', None, 'rizky@uinjkt.ac.id', 1),
+    ('1051900006', 'mhs123', 'AULIA KHAIRUNNISA', '1051900006', 'mahasiswa', 'Teknik Informatika', '60', 3.44, 6, 'Aktif Bebas Sanksi', None, 'aulia@uinjkt.ac.id', 1),
+    ('1051900007', 'mhs123', 'FAJAR NUGROHO', '1051900007', 'mahasiswa', 'Teknik Informatika', '60', 3.10, 5, 'Aktif Bebas Sanksi', None, 'fajar@uinjkt.ac.id', 1),
+    ('1051900008', 'mhs123', 'DINDA LESTARI', '1051900008', 'mahasiswa', 'Teknik Informatika', '60', 3.35, 6, 'Aktif Bebas Sanksi', None, 'dinda@uinjkt.ac.id', 1),
+    ('1051900009', 'mhs123', 'TEGAR WICAKSONO', '1051900009', 'mahasiswa', 'Teknik Informatika', '60', 3.28, 6, 'Aktif Bebas Sanksi', None, 'tegar@uinjkt.ac.id', 1),
+    ('1051900010', 'mhs123', 'FARHAN MAULANA', '1051900010', 'mahasiswa', 'Teknik Informatika', '60', 3.48, 6, 'Aktif Bebas Sanksi', None, 'farhan@uinjkt.ac.id', 1),
 ]
 
 DEMO_ACCOUNTS_INFO = [
@@ -588,7 +588,7 @@ def _ensure_rbac_demo_accounts(conn) -> None:
             """
             UPDATE users
             SET username = 'prodi', email = 'prodi@uinjkt.ac.id', role = 'prodi',
-                password = ?, prodi_code = '60'
+                nim_nip = '197805122005012001', password = ?, prodi_code = '60'
             WHERE id = ?
             """,
             (generate_password_hash('prodi123'), legacy_kaprodi['id']),
@@ -668,6 +668,9 @@ def _ensure_rbac_demo_accounts(conn) -> None:
     # Normalize deprecated role identifiers on older records
     conn.execute("UPDATE users SET role = 'prodi' WHERE role IN ('kaprodi', 'admin_prodi')")
     conn.execute("UPDATE users SET role = 'keuangan' WHERE role IN ('admin_akademik', 'admin_tu')")
+
+    # Clear legacy shared default avatar so every profile defaults to empty unless customized
+    conn.execute("UPDATE users SET avatar = NULL WHERE avatar = '25110120414.png'")
 
     # Assign dedicated DPA ('dpa1') to students lacking DPA or previously pointing to prodi/kaprodi
     dpa_row = conn.execute("SELECT id FROM users WHERE username = 'dpa1'").fetchone()

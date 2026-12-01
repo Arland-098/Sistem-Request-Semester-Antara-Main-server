@@ -12,28 +12,26 @@ def verify_password(stored_password: str, plain_password: str) -> bool:
     return hmac.compare_digest(stored_password, plain_password)
 
 
-def authenticate_user(identifier: str, password: str):
-    clean_id = (identifier or '').strip()
-    if not clean_id or not password:
-        return None, "Username/email dan password wajib diisi."
+def authenticate_user(nim_nip: str, password: str):
+    clean_nim = (nim_nip or '').strip()
+    if not clean_nim or not password:
+        return None, "NIM / NIP dan password wajib diisi."
 
     conn = get_db()
     try:
         user = conn.execute(
             '''
             SELECT * FROM users
-            WHERE LOWER(username) = LOWER(?)
-               OR LOWER(COALESCE(email, '')) = LOWER(?)
-               OR LOWER(nim_nip) = LOWER(?)
+            WHERE LOWER(TRIM(nim_nip)) = LOWER(?)
             LIMIT 1
             ''',
-            (clean_id, clean_id, clean_id),
+            (clean_nim,),
         ).fetchone()
     finally:
         conn.close()
 
     if not user or not verify_password(user['password'], password):
-        return None, "Username/email atau password salah."
+        return None, "NIM / NIP atau password salah."
 
     if user['is_active'] == 0:
         return None, "Akun Anda sedang dinonaktifkan. Hubungi Super Admin."

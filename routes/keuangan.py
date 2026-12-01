@@ -57,12 +57,12 @@ def sync_va():
     issued_count = sync_invoices_for_ready_applications()
     if issued_count:
         flash(
-            f"Berhasil menerbitkan {issued_count} tagihan Virtual Account untuk pengajuan Disetujui DPA pada kelas yang resmi dibuka (BR-08).",
+            f"Berhasil menerbitkan {issued_count} tagihan Virtual Account untuk pengajuan Disetujui DPA pada kelas yang resmi dibuka.",
             "success",
         )
     else:
         flash(
-            "Tidak ada tagihan baru yang perlu diterbitkan. Pastikan pendaftaran sudah ditutup dan status kelas telah ditetapkan Dibuka / Dispensasi Buka (BR-08).",
+            "Tidak ada tagihan baru yang perlu diterbitkan. Pastikan pendaftaran sudah ditutup dan status kelas telah ditetapkan Dibuka / Dispensasi Buka.",
             "info",
         )
     return redirect(url_for('keuangan.pembayaran'))

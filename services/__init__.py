@@ -3,7 +3,10 @@ from services.config_service import get_config, set_config
 from services.user_service import (
     VALID_GRADES,
     VALID_ROLES,
+    apply_avatar_form_action,
+    clear_user_avatar,
     create_user,
+    decode_avatar_data_uri,
     delete_student_grade,
     delete_user,
     get_all_users,
@@ -15,6 +18,7 @@ from services.user_service import (
     get_user_by_username,
     get_users_by_role,
     update_user,
+    update_user_avatar,
     upsert_student_grade,
 )
 from services.proposal_service import (
@@ -89,6 +93,10 @@ __all__ = [
     'get_lecturers',
     'create_user',
     'update_user',
+    'update_user_avatar',
+    'clear_user_avatar',
+    'apply_avatar_form_action',
+    'decode_avatar_data_uri',
     'delete_user',
     'get_student_grades',
     'get_student_grades_map',

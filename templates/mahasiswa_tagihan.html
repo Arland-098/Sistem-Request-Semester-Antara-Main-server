@@ -18,9 +18,8 @@
                 <div class="alert alert-info text-center" style="padding: 30px;">
                     <i class="fa fa-info-circle fa-3x" style="color:#6c757d;"></i>
                     <h4 style="font-weight:700; margin-top:15px;">Belum Ada Tagihan Virtual Account yang Diterbitkan</h4>
-                    <p style="color:#555; max-width:650px; margin: 0 auto; line-height:1.6;">
-                        Sesuai <b>Aturan Bisnis BR-08</b>, tagihan Virtual Account (VA) hanya diterbitkan setelah:
-                        (1) KRS Anda <b>disetujui oleh DPA</b>, (2) <b>periode pendaftaran ditutup</b>, dan (3) kelas mata kuliah yang diambil telah resmi dinyatakan <b>Dibuka</b> atau <b>Dispensasi Buka</b> oleh Program Studi.
+                    <p style="color:#555; max-width:600px; margin: 0 auto; line-height:1.5;">
+                        Tagihan Virtual Account (VA) diterbitkan setelah KRS disetujui DPA, periode pendaftaran ditutup, dan kelas dinyatakan dibuka oleh Program Studi.
                     </p>
                     {% if app %}
                     <div style="margin-top:14px;">
@@ -34,9 +33,9 @@
                     </div>
                 </div>
             {% else %}
-                <div class="alert alert-info" role="alert" style="font-size:13px;">
-                    <strong><i class="fa fa-info-circle"></i> Petunjuk Pembayaran Resmi (BR-01 &amp; BR-09):</strong><br>
-                    Pembayaran dilakukan melalui nomor Virtual Account (VA) bank mitra resmi (Mandiri, BNI, BRI, BTN, BSI). Tarif SKS untuk rumpun ilmu <b>{{ student_rumpun }}</b> ditetapkan sebesar <b>Rp{{ "{:,}".format(student_rate).replace(',', '.') }} / SKS</b> berdasarkan SK Rektor No. 686 Tahun 2025.
+                <div class="alert alert-info" role="alert" style="font-size:12.5px;">
+                    <strong><i class="fa fa-info-circle"></i> Informasi Tarif:</strong>
+                    Rumpun ilmu <b>{{ student_rumpun }}</b> &bull; Tarif <b>Rp{{ "{:,}".format(student_rate).replace(',', '.') }} / SKS</b>.
                 </div>
 
                 <div class="row" style="margin-top:20px;">
@@ -104,7 +103,7 @@
                                         </a>
                                     {% elif invoice.status == 'Expired' %}
                                         <div class="alert alert-danger" style="margin-bottom:0;">
-                                            <i class="fa fa-hourglass-end"></i> <strong>TAGIHAN KEDALUWARSA (EXPIRED - BR-10)</strong><br>
+                                            <i class="fa fa-hourglass-end"></i> <strong>TAGIHAN KEDALUWARSA (EXPIRED)</strong><br>
                                             Melewati batas waktu pembayaran sehingga hak kepesertaan kelas Anda dinyatakan gugur.
                                         </div>
                                     {% else %}
@@ -126,11 +125,10 @@
                         </div>
                     </div>
 
-                    <!-- CHANNEL GUIDE & COURSE ITEMS BREAKDOWN (BR-07) -->
                     <div class="col-md-6">
                         <div class="panel panel-default">
                             <div class="panel-heading" style="font-weight:700; color:#212529;">
-                                <i class="fa fa-list"></i> Rincian Kelas yang Ditagihkan (BR-07)
+                                <i class="fa fa-list"></i> Rincian Kelas yang Ditagihkan
                             </div>
                             <div class="panel-body" style="padding:12px;">
                                 <table class="table table-bordered table-condensed" style="font-size:12px; margin-bottom:10px;">
@@ -162,7 +160,7 @@
 
                         <div class="panel panel-default">
                             <div class="panel-heading" style="font-weight:700; color:#212529;">
-                                <i class="fa fa-info-circle"></i> Tata Cara Pembayaran Bank Mitra Resmi (BR-09)
+                                <i class="fa fa-info-circle"></i> Tata Cara Pembayaran Bank Mitra
                             </div>
                             <div class="panel-body" style="font-size:12px; line-height:1.6;">
                                 <p><b>Bank Mitra Mendukung:</b> Bank Mandiri, BNI, BRI, BTN, dan BSI.</p>

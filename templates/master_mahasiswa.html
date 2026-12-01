@@ -14,11 +14,6 @@
                 Pengelolaan Data Master Mahasiswa, Dosen PA, &amp; Riwayat Nilai
             </h4>
 
-            <div class="alert alert-info" role="alert" style="font-size:13px;">
-                <strong><i class="fa fa-info-circle"></i> Kelengkapan Validasi SK Rektor 686/2025:</strong><br>
-                Kelola profil akademik mahasiswa (NIM, Prodi/Rumpun Ilmu, Semester &ge; 4, IPK, Status Sanksi Akademik, Dosen PA pembimbing, dan riwayat nilai historis mata kuliah).
-            </div>
-
             <div style="margin-bottom: 15px;">
                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addStudentModal" style="font-weight:700;">
                     <i class="fa fa-user-plus"></i> Tambah Data Mahasiswa
@@ -30,6 +25,7 @@
                     <thead>
                         <tr>
                             <th class="text-center" style="width:35px;">No</th>
+                            <th class="text-center" style="width:50px;">Foto</th>
                             <th style="width:105px;">NIM</th>
                             <th>Nama Mahasiswa &amp; Email</th>
                             <th>Program Studi</th>
@@ -44,6 +40,13 @@
                         {% set s_grades = grades_by_student.get(s.id, []) %}
                         <tr>
                             <td class="text-center">{{ loop.index }}</td>
+                            <td class="text-center">
+                                {% if s.avatar %}
+                                    <img src="{{ url_for('profile.avatar_image', user_id=s.id, v=avatar_version(s.avatar)) }}" alt="Foto {{ s.name }}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1;">
+                                {% else %}
+                                    <span class="avatar-placeholder avatar-placeholder-xs" title="Foto profil kosong"><i class="fa fa-user"></i></span>
+                                {% endif %}
+                            </td>
                             <td><strong>{{ s.nim_nip }}</strong></td>
                             <td>
                                 <b>{{ s.name }}</b><br>
@@ -82,7 +85,7 @@
                                 <div class="modal fade text-left" id="editStudentModal{{ s.id }}" tabindex="-1" role="dialog">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
-                                            <form action="/master/mahasiswa/edit/{{ s.id }}" method="POST">
+                                            <form action="/master/mahasiswa/edit/{{ s.id }}" method="POST" enctype="multipart/form-data">
                                                 <div class="modal-header" style="background:#2d3136; color:#fff;">
                                                     <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
                                                     <h4 class="modal-title"><i class="fa fa-pencil"></i> Edit Mahasiswa: {{ s.nim_nip }}</h4>
@@ -148,6 +151,15 @@
                                                     <div class="form-group">
                                                         <label>Password Baru (opsional):</label>
                                                         <input type="password" name="new_password" class="form-control" placeholder="Isi untuk mereset password">
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label>Foto Profil (opsional, maks. 1 MB):</label>
+                                                        <input type="file" name="avatar" class="form-control input-sm" accept="image/png,image/jpeg,image/webp,image/gif">
+                                                        {% if s.avatar %}
+                                                        <label class="checkbox-inline" style="margin-top:6px; font-size:12px;">
+                                                            <input type="checkbox" name="clear_avatar" value="1"> Kosongkan foto profil saat ini
+                                                        </label>
+                                                        {% endif %}
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer">

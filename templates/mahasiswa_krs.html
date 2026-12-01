@@ -12,11 +12,6 @@
         <div class="col-padded">
             <h4 class="page-header clearfix">
                 Pengisian Kartu Rencana Studi (KRS) &mdash; Semester Antara
-                {% if current_role == 'mahasiswa' %}
-                <button type="button" id="btnOpenSaRules" class="btn btn-xs btn-default pull-right" data-toggle="modal" data-target="#saRulesModal" style="font-weight:600;">
-                    <i class="fa fa-book"></i> Lihat Aturan SA
-                </button>
-                {% endif %}
             </h4>
 
             <!-- STUDENT PROFILE INFO STRIP -->
@@ -92,11 +87,11 @@
                         <i class="fa fa-clock-o"></i> <strong>Status Pengajuan: MENUNGGU VERIFIKASI DPA</strong><br>
                         KRS Anda telah dikirim pada {{ app.submitted_at }} ({{ app.total_sks }} SKS, Bank Mitra: <b>{{ app.preferred_bank or 'Bank Mandiri' }}</b>) dan sedang menunggu peninjauan Dosen Pembimbing Akademik (<b>{{ app.dpa_name or student.dpa_name }}</b>).
                         {% if reg_status == 'Buka' %}
-                        <form action="/krs/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Batalkan pengajuan KRS ini dan lepaskan kursi kelas (FR-06)?')">
+                        <form action="/krs/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Batalkan pengajuan KRS ini dan lepaskan kursi kelas?')">
                             <button type="submit" class="btn btn-xs btn-danger">
-                                <i class="fa fa-ban"></i> Batalkan Pengajuan KRS (FR-06)
+                                <i class="fa fa-ban"></i> Batalkan Pengajuan KRS
                             </button>
-                            <span style="font-size:11px; color:#666; margin-left:8px;">Anda juga dapat mengubah pilihan mata kuliah di formulir bawah sebelum pendaftaran ditutup.</span>
+                            <span style="font-size:11px; color:#666; margin-left:8px;">Anda juga dapat mengubah pilihan mata kuliah di bawah sebelum pendaftaran ditutup.</span>
                         </form>
                         {% endif %}
                     </div>
@@ -110,10 +105,10 @@
                                 <a href="/tagihan" class="btn btn-sm btn-primary"><i class="fa fa-credit-card"></i> Lihat Rincian Tagihan &amp; VA</a>
                             </div>
                         {% else %}
-                            Sesuai aturan <b>BR-08</b>, tagihan Virtual Account akan terbit otomatis setelah periode pendaftaran ditutup dan kelas dinyatakan <b>Dibuka / Dispensasi Buka</b> oleh Program Studi.
+                            Tagihan Virtual Account terbit otomatis setelah pendaftaran ditutup dan kelas dinyatakan <b>Dibuka / Dispensasi Buka</b> oleh Program Studi.
                             {% if reg_status == 'Buka' %}
-                            <form action="/krs/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Batalkan pengajuan KRS ini sebelum pendaftaran tutup (FR-06)?')">
-                                <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-ban"></i> Batalkan KRS Sebelum Tutup (FR-06)</button>
+                            <form action="/krs/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Batalkan pengajuan KRS ini sebelum pendaftaran tutup?')">
+                                <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-ban"></i> Batalkan KRS</button>
                             </form>
                             {% endif %}
                         {% endif %}
@@ -134,7 +129,7 @@
                     </div>
                 {% elif app.status == 'Expired' %}
                     <div class="alert alert-danger">
-                        <i class="fa fa-hourglass-end"></i> <strong>Status Pengajuan: GUGUR / EXPIRED (BR-10)</strong><br>
+                        <i class="fa fa-hourglass-end"></i> <strong>Status Pengajuan: GUGUR / EXPIRED</strong><br>
                         Tagihan Virtual Account tidak dilunasi hingga melewati batas waktu pembayaran, sehingga hak kepesertaan kelas dinyatakan gugur.
                     </div>
                 {% elif app.status == 'Dibatalkan' %}
@@ -150,25 +145,25 @@
             {% if reg_status != 'Buka' %}
                 <div class="alert alert-warning text-center" style="padding:24px; background:#fffcf0; border:2px dashed #f0ad4e;">
                     <span style="font-size:32px; color:#f0ad4e;"><i class="fa fa-lock"></i></span>
-                    <h4 style="margin-top:8px; color:#8a6d3b; font-weight:700;">MASA PENGISIAN KRS TELAH DITUTUP (AUTO-CHECK 3)</h4>
+                    <h4 style="margin-top:8px; color:#8a6d3b; font-weight:700;">MASA PENGISIAN KRS TELAH DITUTUP</h4>
                     <p style="font-size:13px; color:#8a6d3b; margin-bottom:0;">
-                        Formulir pengisian dan perubahan KRS dikunci untuk proses evaluasi kuota kelas oleh Program Studi &amp; penagihan VA.
+                        Formulir pengisian dan perubahan KRS dikunci untuk evaluasi kuota kelas &amp; penerbitan tagihan VA.
                     </p>
                 </div>
             {% endif %}
 
-            <!-- FORM KRS ENROLLMENT / REVISION (FR-04, FR-05, FR-06) -->
+            <!-- FORM KRS ENROLLMENT / REVISION -->
             {% if reg_status == 'Buka' and (not app or app.status in ['Draft', 'Diajukan', 'Disetujui DPA', 'Ditolak DPA', 'Dibatalkan']) %}
                 <div class="alert alert-info" role="alert" style="font-size: 12.5px;">
-                    <strong><i class="fa fa-info-circle"></i> Validasi Otomatis SK Rektor No. 686 Tahun 2025 (Auto-Check 1):</strong>
-                    Bebas sanksi akademik &bull; Minimal Semester 4 &bull; Beban maksimal <b>{{ max_sks }} SKS</b> &bull;
-                    <b>Perbaikan Nilai</b> hanya untuk nilai historis <b>C+, C, C-, D, atau E</b> &bull; <b>Mata Kuliah Baru</b> mensyaratkan <b>IPK &ge; 3,00</b> &bull; Anti-bentrok jadwal luring.
+                    <strong><i class="fa fa-info-circle"></i> Ketentuan KRS:</strong>
+                    Bebas sanksi &bull; Min. Semester 4 &bull; Maks. <b>{{ max_sks }} SKS</b> &bull;
+                    Perbaikan untuk nilai <b>C+ s.d. E</b> &bull; MK Baru min. <b>IPK 3,00</b> &bull; Tidak bentrok jadwal.
                 </div>
 
                 <form id="krsForm" action="/krs/submit" method="POST">
                     <h5 style="font-weight:700; color:#212529; margin-top:20px;">
                         {% if app and app.status in ['Diajukan', 'Disetujui DPA'] %}
-                            Ubah Susunan Mata Kuliah KRS (FR-06)
+                            Ubah Susunan Mata Kuliah KRS
                         {% else %}
                             Pilih Paket Semester &amp; Mata Kuliah yang Ditawarkan:
                         {% endif %}
@@ -278,7 +273,7 @@
                                 <div id="conflictAlert" class="text-danger" style="display:none; font-size:12px; margin-top:4px;"></div>
                             </div>
                             <div class="col-md-4">
-                                <label style="font-size:11.5px; margin-bottom:3px;">Bank Mitra Pembayaran VA (BR-09):</label>
+                                <label style="font-size:11.5px; margin-bottom:3px;">Bank Mitra Pembayaran VA:</label>
                                 <select name="preferred_bank" class="form-control input-sm">
                                     {% for bank in partner_banks %}
                                         <option value="{{ bank }}" {% if (app and app.preferred_bank == bank) %}selected{% endif %}>{{ bank }}</option>
@@ -345,11 +340,9 @@
         </div>
     </div>
 </div>
-{% include 'partials/_sa_rules_modal.html' %}
 {% endblock %}
 
 {% block extra_scripts %}
-{% include 'partials/_sa_rules_script.html' %}
 <script>
 function toggleKrsSemester(sem) {
     if ($('#krs_semester_' + sem).is(':visible')) {

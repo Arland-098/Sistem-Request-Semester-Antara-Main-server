@@ -1,3 +1,4 @@
+import zlib
 from flask import Flask, flash, redirect, request, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -50,6 +51,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
             'current_role_label': ROLE_LABELS.get(role, role),
             'role_labels': ROLE_LABELS,
             'partner_banks': PARTNER_BANKS,
+            'avatar_version': lambda av: format(zlib.adler32((av or '').encode('utf-8')), 'x'),
             'active_semester': get_config('active_semester', 'Semester Antara 2026/2027'),
             'reg_status': get_config('registration_status', 'Buka'),
             'proposal_start': get_config('proposal_start', '2026-06-20'),

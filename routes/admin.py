@@ -1,7 +1,16 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from routes.decorators import ROLE_LABELS, get_logged_in_user, roles_required
-from services import VALID_ROLES, create_user, delete_user, get_all_users, get_dpas, get_programs, update_user
+from services import (
+    VALID_ROLES,
+    apply_avatar_form_action,
+    create_user,
+    delete_user,
+    get_all_users,
+    get_dpas,
+    get_programs,
+    update_user,
+)
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -84,6 +93,14 @@ def users_edit(user_id: int):
         status_sanksi=request.form.get('status_sanksi'),
     )
     flash(message, 'success' if success else 'danger')
+    if success:
+        av_ok, av_msg = apply_avatar_form_action(
+            user_id,
+            file_storage=request.files.get('avatar'),
+            clear_flag=request.form.get('clear_avatar') == '1',
+        )
+        if av_msg:
+            flash(av_msg, 'success' if av_ok else 'danger')
     return redirect(url_for('admin.users_list'))
 
 

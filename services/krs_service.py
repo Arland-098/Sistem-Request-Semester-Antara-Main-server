@@ -59,7 +59,7 @@ def submit_student_krs(
         if cfg.get('registration_status', 'Buka') != 'Buka':
             conn.execute("ROLLBACK")
             in_tx = False
-            return False, "Periode pendaftaran Semester Antara sudah ditutup. Formulir dikunci (Auto-Check 3)."
+            return False, "Periode pendaftaran Semester Antara sudah ditutup. Formulir dikunci."
 
         student = conn.execute(
             "SELECT * FROM users WHERE id = ?",
@@ -74,15 +74,14 @@ def submit_student_krs(
             conn.execute("ROLLBACK")
             in_tx = False
             return False, (
-                "Pengajuan ditolak (Auto-Check 1): Mahasiswa tercatat sedang menjalani sanksi akademik "
-                "berdasarkan SK Rektor No. 686/2025."
+                "Pengajuan ditolak: Mahasiswa tercatat sedang menjalani sanksi akademik."
             )
 
         if (student['semester'] or 0) < 4:
             conn.execute("ROLLBACK")
             in_tx = False
             return False, (
-                f"Pengajuan ditolak (Auto-Check 1): Syarat minimal Semester 4 "
+                f"Pengajuan ditolak: Syarat minimal Semester 4 "
                 f"(Anda saat ini berada pada Semester {student['semester']})."
             )
 
@@ -164,7 +163,7 @@ def submit_student_krs(
                     conn.execute("ROLLBACK")
                     in_tx = False
                     return False, (
-                        f"Perbaikan nilai untuk '{course['name']}' ditolak (Auto-Check 1): "
+                        f"Perbaikan nilai untuk '{course['name']}' ditolak: "
                         f"Nilai historis Anda adalah {hist_grade}. Perbaikan hanya diperbolehkan bagi nilai C+, C, C-, D, atau E."
                     )
                 nilai_lama = hist_grade
@@ -180,7 +179,7 @@ def submit_student_krs(
                     conn.execute("ROLLBACK")
                     in_tx = False
                     return False, (
-                        f"Pengambilan Mata Kuliah Baru '{course['name']}' ditolak (Auto-Check 1): "
+                        f"Pengambilan Mata Kuliah Baru '{course['name']}' ditolak: "
                         f"Syarat akselerasi studi membutuhkan IPK minimal 3,00 (IPK Anda saat ini: {student_ipk:.2f})."
                     )
                 nilai_lama = None
@@ -318,13 +317,13 @@ def cancel_student_krs(student_id: int) -> tuple[bool, str]:
             SET total_sks = 0,
                 status = 'Dibatalkan',
                 status_final = 'Dibatalkan',
-                dpa_notes = 'Dibatalkan oleh mahasiswa sebelum penutupan pendaftaran (FR-06).'
+                dpa_notes = 'Dibatalkan oleh mahasiswa sebelum penutupan pendaftaran.'
             WHERE id = ?
             ''',
             (app_row['id'],),
         )
         conn.commit()
-        return True, "Pengajuan KRS Anda berhasil dibatalkan dan kuota kelas telah dilepas (FR-06)."
+        return True, "Pengajuan KRS Anda berhasil dibatalkan dan kuota kelas telah dilepas."
     finally:
         conn.close()
 
@@ -487,7 +486,7 @@ def approve_student_krs(
             )
         return True, (
             f"Pengajuan KRS #{application_id} ({app_row['student_name']}) berhasil DISETUJUI DPA. "
-            "Sesuai BR-08, tagihan VA akan terbit otomatis setelah pendaftaran ditutup dan kelas resmi dibuka Prodi."
+            "Tagihan VA akan terbit otomatis setelah pendaftaran ditutup dan kelas resmi dibuka Prodi."
         )
     finally:
         conn.close()

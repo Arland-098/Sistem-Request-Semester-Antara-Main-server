@@ -16,26 +16,23 @@
                 </span>
             </h4>
 
-            <div class="alert alert-info" role="alert" style="line-height: 1.6;">
-                <strong><i class="fa fa-info-circle"></i> Selamat Datang, {{ current_user.name }}!</strong><br>
-                Anda login sebagai <b>{{ current_role_label }}</b>.
+            <div class="alert alert-info" role="alert" style="line-height: 1.5; margin-bottom:16px;">
+                <strong><i class="fa fa-info-circle"></i> Selamat Datang, {{ current_user.name }}!</strong>
+                <span class="text-muted" style="margin-left:6px;">({{ current_role_label }})</span>
                 {% if current_role == 'mahasiswa' %}
-                    Berikut pengumuman resmi serta daftar katalog mata kuliah Semester Antara yang tersedia berdasarkan <b>Keputusan Rektor UIN Syarif Hidayatullah Jakarta Nomor 686 Tahun 2025</b>.
-                    <div style="margin-top:10px;">
-                        <button type="button" id="btnOpenSaRules" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#saRulesModal" style="font-weight:600; background:#24292e; border-color:#1a1a1a;">
-                            <i class="fa fa-book"></i> Lihat Aturan SA
-                        </button>
+                    <div style="margin-top:8px;">
                         {% if reg_status == 'Buka' %}
+                        <a href="/krs" class="btn btn-xs btn-primary" style="font-weight:600; background:#24292e; border-color:#1a1a1a;">
+                            <i class="fa fa-pencil-square-o"></i> Isi KRS
+                        </a>
                         <a href="/usulan" class="btn btn-xs btn-default" style="font-weight:600; margin-left:6px;">
-                            <i class="fa fa-lightbulb-o"></i> Usulkan MK Baru / Lintas Prodi
+                            <i class="fa fa-lightbulb-o"></i> Usulan MK
                         </a>
                         {% endif %}
                         <a href="/hasil_penilaian" class="btn btn-xs btn-default" style="font-weight:600; margin-left:6px;">
-                            <i class="fa fa-graduation-cap"></i> Hasil Penilaian SA
+                            <i class="fa fa-graduation-cap"></i> Hasil Penilaian
                         </a>
                     </div>
-                {% else %}
-                    Menu dan layanan di bawah ini disesuaikan secara otomatis dengan hak akses peran Anda berdasarkan alur resmi <b>SK Rektor UIN Syarif Hidayatullah Jakarta Nomor 686 Tahun 2025</b>.
                 {% endif %}
             </div>
 
@@ -47,25 +44,6 @@
                     </div>
                     <div class="sa-closed-warning-title">PERINGATAN</div>
                     <div class="sa-closed-warning-text">Bukan Periode Mengisi KRS Semester Antara.</div>
-                </div>
-                {% endif %}
-
-                {% if announcements %}
-                <div class="panel panel-default" style="border-left:4px solid #24292e; margin-bottom:20px;">
-                    <div class="panel-heading" style="background:#f8f9fa; font-weight:700; color:#212529;">
-                        <i class="fa fa-bullhorn text-primary"></i> Pengumuman Resmi Program Studi (FR-01)
-                    </div>
-                    <div class="panel-body" style="padding:12px 16px;">
-                        {% for ann in announcements %}
-                        <div style="{% if not loop.last %}border-bottom:1px dashed #e2e8f0; padding-bottom:10px; margin-bottom:10px;{% endif %}">
-                            <span class="label label-default" style="font-size:10px;">{{ ann.category }}</span>
-                            <b style="margin-left:6px; color:#1a202c;">{{ ann.title }}</b>
-                            <div style="font-size:12px; color:#4a5568; margin-top:4px; line-height:1.5;">
-                                {{ ann.content }}
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
                 </div>
                 {% endif %}
 
@@ -93,28 +71,28 @@
                         <tr>
                             <td><b>Katalog &amp; Usulan MK</b></td>
                             <td>Mahasiswa</td>
-                            <td>Katalog resmi mata kuliah lintas Prodi serta usulan pembukaan MK internal/lintas Prodi (FR-02, FR-03)</td>
+                            <td>Katalog mata kuliah &amp; usulan pembukaan MK baru / lintas Prodi</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/katalog" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Katalog MK</a></td>
                         </tr>
                         <tr>
                             <td><b>Pengisian &amp; Revisi KRS</b></td>
                             <td>Mahasiswa</td>
-                            <td>Pengajuan KRS (Maks {{ max_sks }} SKS, Min Sem 4, Perbaikan C+..E / MK Baru IPK &ge; 3,00, anti-bentrok)</td>
+                            <td>Pengajuan KRS (maks. {{ max_sks }} SKS, min. Sem. 4, anti-bentrok)</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/krs" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Isi KRS</a></td>
                         </tr>
                         <tr>
                             <td><b>Status &amp; Tagihan VA</b></td>
                             <td>Mahasiswa</td>
-                            <td>Pemantauan status pengajuan, Virtual Account bank mitra, &amp; cetak KRS sah</td>
+                            <td>Pemantauan status pengajuan, Virtual Account, &amp; cetak KRS sah</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/tagihan" class="btn btn-xs btn-default"><i class="fa fa-external-link"></i> Tagihan &amp; VA</a></td>
                         </tr>
                         <tr>
                             <td><b>Hasil Penilaian &amp; Nilai SA</b></td>
                             <td>Mahasiswa</td>
-                            <td>Lembar hasil penilaian Semester Antara &amp; katalog nilai per paket semester (A–E, Lulus / Tidak Lulus)</td>
+                            <td>Lembar hasil penilaian &amp; daftar nilai per semester</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/hasil_penilaian" class="btn btn-xs btn-default"><i class="fa fa-graduation-cap"></i> Hasil Nilai</a></td>
                         </tr>
@@ -124,7 +102,7 @@
                         <tr>
                             <td><b>Verifikasi KRS Mahasiswa Bimbingan</b></td>
                             <td>Dosen PA (DPA)</td>
-                            <td>Memeriksa riwayat IPK, semester, status sanksi, &amp; rincian MK bimbingan lalu Setuju atau Tolak (UC-DPA-02)</td>
+                            <td>Periksa IPK, semester, sanksi, &amp; rincian MK lalu Setuju atau Tolak</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/dpa" class="btn btn-xs btn-primary"><i class="fa fa-check-square-o"></i> Dasbor DPA</a></td>
                         </tr>
@@ -134,21 +112,21 @@
                         <tr>
                             <td><b>Kesediaan Mengajar &amp; Dispensasi</b></td>
                             <td>Dosen Pengampu</td>
-                            <td>Konfirmasi kesediaan mengajar reguler (FR-10) &amp; kelas dispensasi &lt; 10 peserta (FR-11 / SD-03)</td>
+                            <td>Konfirmasi kesediaan mengajar reguler &amp; kelas dispensasi (&lt; 10 peserta)</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/dosen" class="btn btn-xs btn-primary"><i class="fa fa-external-link"></i> Dasbor Pengampu</a></td>
                         </tr>
                         <tr>
                             <td><b>Jadwal Definitif &amp; Peserta Lunas</b></td>
                             <td>Dosen Pengampu</td>
-                            <td>Daftar jadwal kuliah resmi &amp; mahasiswa terdaftar yang sudah melunasi tagihan VA (FR-12)</td>
+                            <td>Jadwal mengajar resmi &amp; daftar peserta lunas VA</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/dosen#roster" class="btn btn-xs btn-default"><i class="fa fa-users"></i> Peserta Resmi</a></td>
                         </tr>
                         <tr>
                             <td><b>Lembar Penilaian &amp; Kirim Nilai SA</b></td>
                             <td>Dosen Pengampu</td>
-                            <td>Input nilai angka (0–100), konversi huruf otomatis (A–E), dan penetapan kelulusan/kegagalan mahasiswa pasca-SA</td>
+                            <td>Input nilai angka (0–100) &amp; penetapan kelulusan SA</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/dosen/penilaian" class="btn btn-xs btn-primary"><i class="fa fa-pencil"></i> Input Nilai SA</a></td>
                         </tr>
@@ -158,49 +136,49 @@
                         <tr>
                             <td><b>Pengumuman Resmi SA</b></td>
                             <td>Program Studi</td>
-                            <td>Publikasi pengumuman, jadwal pelaksanaan, &amp; ketentuan Semester Antara untuk mahasiswa (FR-13)</td>
+                            <td>Kelola pengumuman &amp; informasi Semester Antara</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/pengumuman" class="btn btn-xs btn-default"><i class="fa fa-bullhorn"></i> Pengumuman</a></td>
                         </tr>
                         <tr>
                             <td><b>Pengaturan Periode</b></td>
                             <td>Program Studi</td>
-                            <td>Atur jadwal usulan MK, pendaftaran KRS, batas pembayaran VA, kuota min, &amp; batas SKS (FR-14)</td>
+                            <td>Atur jadwal usulan, pendaftaran KRS, pembayaran VA, kuota &amp; batas SKS</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/periode" class="btn btn-xs btn-default"><i class="fa fa-clock-o"></i> Atur Periode</a></td>
                         </tr>
                         <tr>
                             <td><b>Usulan MK &amp; Lintas Prodi</b></td>
                             <td>Program Studi</td>
-                            <td>Rekap usulan mahasiswa, penyetaraan kurikulum ekuivalensi MK, &amp; terbitkan kelas ke katalog (FR-15, FR-16)</td>
+                            <td>Rekap usulan MK, ekuivalensi kurikulum, &amp; terbitkan ke katalog</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/usulan" class="btn btn-xs btn-default"><i class="fa fa-inbox"></i> Review Usulan</a></td>
                         </tr>
                         <tr>
                             <td><b>Katalog MK &amp; Penugasan</b></td>
                             <td>Program Studi</td>
-                            <td>Kelola penawaran mata kuliah resmi, kapasitas kuota kelas, &amp; penugasan dosen pengampu (FR-17)</td>
+                            <td>Kelola penawaran mata kuliah, kuota, &amp; dosen pengampu</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/katalog" class="btn btn-xs btn-default"><i class="fa fa-list-alt"></i> Katalog MK</a></td>
                         </tr>
                         <tr>
                             <td><b>Jadwal &amp; Ruang Kuliah</b></td>
                             <td>Program Studi</td>
-                            <td>Pengelolaan jadwal kuliah tatap muka luring &amp; alokasi ruang kelas / laboratorium (FR-18)</td>
+                            <td>Atur jadwal tatap muka &amp; alokasi ruang kelas</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/jadwal_ruang" class="btn btn-xs btn-default"><i class="fa fa-building-o"></i> Jadwal &amp; Ruang</a></td>
                         </tr>
                         <tr>
                             <td><b>Evaluasi Kuota &amp; Status Kelas</b></td>
                             <td>Program Studi</td>
-                            <td>Evaluasi pendaftar &ge; 10 atau dispensasi dosen setelah penutupan pendaftaran &amp; penetapan status kelas (UC-PRD-07)</td>
+                            <td>Evaluasi pendaftar &amp; penetapan status buka/dispensasi/batal kelas</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/monitoring" class="btn btn-xs btn-primary"><i class="fa fa-bar-chart"></i> Evaluasi Kelas</a></td>
                         </tr>
                         <tr>
                             <td><b>Penutupan &amp; Ekspor Peserta</b></td>
                             <td>Program Studi</td>
-                            <td>Kunci pendaftaran (Auto-Check 3) &amp; ekspor rekapitulasi peserta resmi ke CSV/Excel (FR-20)</td>
+                            <td>Tutup pendaftaran &amp; ekspor rekapitulasi peserta ke CSV</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/prodi/rekap" class="btn btn-xs btn-default"><i class="fa fa-download"></i> Rekap Peserta</a></td>
                         </tr>
@@ -210,14 +188,14 @@
                         <tr>
                             <td><b>Tagihan VA, Rekonsiliasi &amp; Expired</b></td>
                             <td>Bagian Keuangan</td>
-                            <td>Monitor tagihan Virtual Account (Mandiri/BNI/BRI/BTN/BSI), rekonsiliasi lunas, &amp; cek kedaluwarsa (FR-22, FR-23, BR-10)</td>
+                            <td>Monitor tagihan Virtual Account, rekonsiliasi lunas, &amp; cek kedaluwarsa</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/keuangan/pembayaran" class="btn btn-xs btn-primary"><i class="fa fa-exchange"></i> Monitor VA</a></td>
                         </tr>
                         <tr>
                             <td><b>Tarif Biaya per SKS</b></td>
                             <td>Bagian Keuangan</td>
-                            <td>Penetapan tarif SKS Sarjana Reguler Non-Kesehatan (Rp220.000) &amp; Ilmu Kesehatan (Rp850.000) (BR-01)</td>
+                            <td>Atur tarif SKS Sarjana Reguler &amp; Ilmu Kesehatan</td>
                             <td class="text-center"><span class="label label-success">Aktif</span></td>
                             <td class="text-center"><a href="/keuangan/tarif" class="btn btn-xs btn-default"><i class="fa fa-calculator"></i> Tarif SKS</a></td>
                         </tr>
@@ -227,7 +205,7 @@
                         <tr>
                             <td><b>Manajemen Pengguna &amp; Data Master</b></td>
                             <td>Super Admin</td>
-                            <td>Kelola seluruh akun RBAC, data master mahasiswa &amp; nilai historis, master dosen/DPA, dan master Prodi</td>
+                            <td>Kelola akun pengguna, mahasiswa, nilai historis, dosen/DPA, &amp; prodi</td>
                             <td class="text-center"><span class="label label-primary">Super Admin</span></td>
                             <td class="text-center"><a href="/admin/users" class="btn btn-xs btn-primary"><i class="fa fa-shield"></i> Kelola Sistem</a></td>
                         </tr>
@@ -239,11 +217,9 @@
         </div>
     </div>
 </div>
-{% include 'partials/_sa_rules_modal.html' %}
 {% endblock %}
 
 {% block extra_scripts %}
-{% include 'partials/_sa_rules_script.html' %}
 {% if current_role == 'mahasiswa' %}
 {% include 'partials/_katalog_script.html' %}
 {% endif %}

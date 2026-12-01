@@ -1,18 +1,8 @@
-<h4 style="margin-top:25px; font-weight:700; color:#212529; border-bottom:2px solid #343a40; padding-bottom:8px;">
+<h4 style="margin-top:20px; font-weight:700; color:#212529; border-bottom:2px solid #343a40; padding-bottom:8px;">
     Informasi Matakuliah Ditawarkan
 </h4>
 
-<div class="alert alert-info" role="alert" style="font-size: 13px; line-height: 1.5;">
-    <strong>Keterangan : </strong><br>
-    {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
-    Informasi Matakuliah Ditawarkan berisi seluruh matakuliah resmi yang disediakan Program Studi pada periode aktif. Jika mata kuliah yang Anda butuhkan belum tersedia (baik di Prodi sendiri maupun lintas Prodi), Anda dapat mengajukannya melalui menu <b>Usulan Mata Kuliah Baru</b>.
-    {% else %}
-    Informasi Matakuliah Ditawarkan berisi seluruh matakuliah resmi yang disajikan Program Studi pada periode aktif. Saat ini periode pengisian KRS dan pengajuan usulan sedang ditutup oleh Program Studi.
-    {% endif %}
-</div>
-
-<div style="padding:4px;"></div>
-<h5 style="font-weight:700; color:#212529;">
+<h5 style="font-weight:700; color:#212529; margin-top:12px;">
     {{ active_semester }}
 </h5>
 
@@ -66,9 +56,6 @@
     </div>
 
     <div id="semester_{{ sem }}" class="semester-table-container" style="margin-left: 7px; display: none; margin-top: 6px; margin-bottom: 15px;">
-        <div class="scroll_label">
-            &lt;&lt;&lt;&lt;&lt; silakan scroll ke kiri tabel di bawah ini, jika data yang tampil terpotong
-        </div>
         <div class="box-body table-responsive">
             <table class="table table-bordered table-hover" style="font-size:13px; vertical-align:middle; margin-bottom:0;">
                 <thead style="background:#ecf0f2; color:#000;">
@@ -111,9 +98,6 @@
                         </td>
                         <td>
                             <i class="fa fa-user-circle text-muted"></i> {{ c.lecturer_name or 'Belum Ditugaskan' }}
-                            {% if c.lecturer_agreed == 1 %}
-                                <span class="text-success" title="Dosen Bersedia Mengajar" style="font-size:11px; margin-left:4px;"><i class="fa fa-check-circle"></i> Siap</span>
-                            {% endif %}
                         </td>
                         <td class="text-center">
                             <span class="btn btn-default btn-xs" style="font-weight:bold; font-size:11px; padding:2px 8px; border-radius:3px; background:#f8f9fa;">

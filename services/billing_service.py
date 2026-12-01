@@ -213,7 +213,7 @@ def reconcile_manual_payment(invoice_id: int, ref_no: str, notes: str) -> tuple[
         if not inv:
             return False, f"Faktur #{invoice_id} tidak ditemukan."
         if inv['status'] == 'Expired':
-            return False, "Tagihan ini sudah berstatus Expired / Gugur sesuai BR-10 dan tidak dapat dilunasi."
+            return False, "Tagihan ini sudah berstatus Expired / Gugur dan tidak dapat dilunasi."
 
         conn.execute(
             '''
@@ -261,7 +261,7 @@ def _expire_invoice_in_tx(conn, inv_row, reason: str) -> None:
     )
 
 
-def expire_invoice(invoice_id: int, reason: str = 'Melewati batas waktu pembayaran (BR-10).') -> tuple[bool, str]:
+def expire_invoice(invoice_id: int, reason: str = 'Melewati batas waktu pembayaran.') -> tuple[bool, str]:
     conn = get_db()
     try:
         inv = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
@@ -271,7 +271,7 @@ def expire_invoice(invoice_id: int, reason: str = 'Melewati batas waktu pembayar
             return False, "Tagihan yang sudah Lunas tidak dapat diubah menjadi Expired."
         _expire_invoice_in_tx(conn, inv, reason)
         conn.commit()
-        return True, f"Tagihan #{invoice_id} diubah menjadi EXPIRED; kepesertaan mahasiswa dinyatakan Gugur (BR-10)."
+        return True, f"Tagihan #{invoice_id} diubah menjadi EXPIRED; kepesertaan mahasiswa dinyatakan Gugur."
     finally:
         conn.close()
 
@@ -291,7 +291,7 @@ def _parse_dt(val) -> datetime.datetime | None:
 
 
 def process_expired_invoices() -> tuple[int, str]:
-    """Auto-Check 5 / BR-10: Tandai Expired tagihan Belum Lunas yang telah melewati WaktuExpired."""
+    """Tandai Expired tagihan Belum Lunas yang telah melewati batas waktu pembayaran."""
     conn = get_db()
     try:
         now = datetime.datetime.now()
@@ -305,13 +305,13 @@ def process_expired_invoices() -> tuple[int, str]:
                 _expire_invoice_in_tx(
                     conn,
                     inv,
-                    f"Auto-Check 5: Kedaluwarsa melewati batas {inv['expires_at']}",
+                    f"Kedaluwarsa melewati batas {inv['expires_at']}",
                 )
                 expired_count += 1
         conn.commit()
         if expired_count:
-            return expired_count, f"Auto-Check 5 selesai: {expired_count} tagihan kedaluwarsa ditandai Expired & kepesertaan digugurkan."
-        return 0, "Auto-Check 5 selesai: tidak ada tagihan Belum Lunas yang melewati batas waktu pembayaran."
+            return expired_count, f"Pemeriksaan selesai: {expired_count} tagihan kedaluwarsa ditandai Expired & kepesertaan digugurkan."
+        return 0, "Pemeriksaan selesai: tidak ada tagihan Belum Lunas yang melewati batas waktu pembayaran."
     finally:
         conn.close()
 

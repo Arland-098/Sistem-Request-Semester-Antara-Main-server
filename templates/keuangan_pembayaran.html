@@ -11,31 +11,25 @@
     <div class="col-lg-12">
         <div class="col-padded">
             <h4 class="page-header clearfix">
-                Pemantauan Virtual Account, Rekonsiliasi Manual &amp; Cek Kedaluwarsa (FR-22, FR-23, BR-10)
+                Pemantauan Virtual Account, Rekonsiliasi &amp; Kedaluwarsa
                 <span class="pull-right label label-default" style="font-size:12px;">
                     Masa Bayar: {{ payment_start }} s.d. {{ payment_end }}
                 </span>
             </h4>
 
-            <div class="alert alert-info" role="alert" style="font-size:13px;">
-                <strong><i class="fa fa-info-circle"></i> Aturan Penagihan &amp; Rekonsiliasi (BR-08, BR-09, BR-10):</strong><br>
-                Tagihan Virtual Account hanya terbit untuk pengajuan <b>Disetujui DPA</b> yang kelasnya telah resmi ditetapkan <b>Dibuka / Dispensasi Buka</b> setelah pendaftaran ditutup.
-                Pembayaran melewati batas waktu (<i>WaktuExpired</i>) ditandai <b>Expired</b> sehingga hak kepesertaan kelas dinyatakan <b>Gugur</b> (<b>Auto-Check 5</b>).
-            </div>
-
             <div class="well well-sm" style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; flex-wrap:wrap; gap:10px;">
                 <div style="font-size:12.5px;">
-                    <b>Tindakan Batch Keuangan:</b> Sinkronkan penerbitan VA bagi kelas yang baru dibuka Prodi atau jalankan pemeriksaan kedaluwarsa.
+                    <b>Tindakan Batch Keuangan:</b> Sinkronkan penerbitan VA atau periksa tagihan kedaluwarsa.
                 </div>
                 <div>
                     <form action="/keuangan/sync_va" method="POST" style="display:inline-block;">
                         <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">
-                            <i class="fa fa-refresh"></i> Terbitkan VA Kelas Resmi Buka (BR-08)
+                            <i class="fa fa-refresh"></i> Terbitkan VA Kelas Dibuka
                         </button>
                     </form>
                     <form action="/keuangan/check_expired" method="POST" style="display:inline-block; margin-left:6px;">
                         <button type="submit" class="btn btn-warning btn-sm" style="font-weight:700;">
-                            <i class="fa fa-hourglass-end"></i> Jalankan Auto-Check 5 (Expired)
+                            <i class="fa fa-hourglass-end"></i> Cek Tagihan Expired
                         </button>
                     </form>
                 </div>
@@ -107,8 +101,8 @@
                                     <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#reconcileModal{{ inv.id }}">
                                         <i class="fa fa-check-square"></i> Rekonsiliasi
                                     </button>
-                                    <form action="/keuangan/expire/{{ inv.id }}" method="POST" style="display:inline-block;" onsubmit="return confirm('Tandai tagihan {{ inv.va_number }} sebagai Expired? Kepesertaan mahasiswa akan digugurkan (BR-10).')">
-                                        <button type="submit" class="btn btn-xs btn-danger" title="Tandai Expired (BR-10)">
+                                    <form action="/keuangan/expire/{{ inv.id }}" method="POST" style="display:inline-block;" onsubmit="return confirm('Tandai tagihan {{ inv.va_number }} sebagai Expired? Kepesertaan mahasiswa akan digugurkan.')">
+                                        <button type="submit" class="btn btn-xs btn-danger" title="Tandai Expired">
                                             <i class="fa fa-ban"></i> Expired
                                         </button>
                                     </form>

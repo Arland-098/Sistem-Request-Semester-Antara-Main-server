@@ -1,9 +1,58 @@
+import base64
+import binascii
 from werkzeug.security import generate_password_hash
 
 from database import DB_INTEGRITY_ERRORS, get_db
 
 VALID_ROLES = ('mahasiswa', 'dpa', 'dosen', 'prodi', 'keuangan', 'superadmin')
 VALID_GRADES = ('A', 'A-', 'B+', 'B', 'C+', 'C', 'C-', 'D', 'E')
+MAX_AVATAR_BYTES = 1 * 1024 * 1024  # 1 MB
+ALLOWED_AVATAR_MIMES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
+
+
+def detect_image_mime(raw_bytes: bytes) -> str | None:
+    """Detect supported raster image MIME type via magic bytes (excludes SVG)."""
+    if not raw_bytes:
+        return None
+    if raw_bytes.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if raw_bytes.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if raw_bytes.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if len(raw_bytes) >= 12 and raw_bytes[:4] == b'RIFF' and raw_bytes[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+def encode_avatar_data_uri(raw_bytes: bytes) -> tuple[str | None, str | None]:
+    """Validate raster image bytes and encode as a base64 data URI."""
+    if not raw_bytes:
+        return None, "Pilih berkas foto terlebih dahulu."
+    if len(raw_bytes) > MAX_AVATAR_BYTES:
+        return None, "Ukuran foto maksimal 1 MB."
+    mime = detect_image_mime(raw_bytes)
+    if mime not in ALLOWED_AVATAR_MIMES:
+        return None, "Format foto tidak didukung. Gunakan PNG, JPG, GIF, atau WEBP."
+    encoded = base64.b64encode(raw_bytes).decode('ascii')
+    return f"data:{mime};base64,{encoded}", None
+
+
+def decode_avatar_data_uri(avatar_value: str | None) -> tuple[bytes, str] | None:
+    """Decode a stored data URI back into (bytes, mime_type), or None if invalid."""
+    if not avatar_value or not avatar_value.startswith('data:'):
+        return None
+    header, sep, b64_payload = avatar_value.partition(',')
+    if not sep or ';base64' not in header:
+        return None
+    mime = header[5:].split(';', 1)[0].strip().lower()
+    if mime not in ALLOWED_AVATAR_MIMES:
+        return None
+    try:
+        raw_bytes = base64.b64decode(b64_payload, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return raw_bytes, mime
 
 
 def get_user_by_id(user_id: int):
@@ -116,13 +165,14 @@ def create_user(
     dpa_id: int | None = None,
     prodi_code: str | None = None,
     status_sanksi: str = 'Aktif Bebas Sanksi',
+    avatar: str | None = None,
 ) -> tuple[bool, str]:
-    clean_username = (username or '').strip()
+    clean_nim_nip = (nim_nip or '').strip() or (username or '').strip()
+    clean_username = (username or '').strip() or clean_nim_nip
     clean_name = (name or '').strip()
-    clean_nim_nip = (nim_nip or '').strip() or clean_username
     clean_email = (email or '').strip() or None
-    if not clean_username or not clean_name or not password:
-        return False, "Username, nama lengkap, dan password wajib diisi."
+    if not clean_nim_nip or not clean_name or not password:
+        return False, "NIM / NIP, nama lengkap, dan password wajib diisi."
     if role not in VALID_ROLES:
         return False, f"Peran '{role}' tidak valid."
 
@@ -134,6 +184,13 @@ def create_user(
 
     conn = get_db()
     try:
+        dup_nim = conn.execute(
+            "SELECT id FROM users WHERE LOWER(TRIM(nim_nip)) = LOWER(?)",
+            (clean_nim_nip,),
+        ).fetchone()
+        if dup_nim:
+            return False, f"NIM / NIP '{clean_nim_nip}' sudah terdaftar."
+
         resolved_prodi_name = (prodi or '').strip() or 'Teknik Informatika'
         resolved_prodi_code = (prodi_code or '').strip() or '60'
         if prodi_code:
@@ -150,7 +207,6 @@ def create_user(
             ).fetchone()
             dpa_id = default_dpa['id'] if default_dpa else None
 
-        avatar = '25110120414.png' if role == 'mahasiswa' else None
         conn.execute(
             '''
             INSERT INTO users (
@@ -171,15 +227,15 @@ def create_user(
                 semester,
                 clean_sanksi,
                 dpa_id,
-                avatar,
+                avatar or None,
                 clean_email,
             ),
         )
         conn.commit()
-        return True, f"Pengguna '{clean_name}' ({clean_username}) berhasil ditambahkan."
+        return True, f"Pengguna '{clean_name}' ({clean_nim_nip}) berhasil ditambahkan."
     except DB_INTEGRITY_ERRORS:
         conn.rollback()
-        return False, f"Username '{clean_username}' sudah terdaftar."
+        return False, f"NIM / NIP atau username '{clean_username}' sudah terdaftar."
     finally:
         conn.close()
 
@@ -227,6 +283,14 @@ def update_user(
             if prog:
                 next_prodi_name = prog['name']
 
+        next_nim_nip = (nim_nip or '').strip() or existing['nim_nip']
+        dup_nim = conn.execute(
+            "SELECT id FROM users WHERE LOWER(TRIM(nim_nip)) = LOWER(?) AND id != ?",
+            (next_nim_nip, user_id),
+        ).fetchone()
+        if dup_nim:
+            return False, f"NIM / NIP '{next_nim_nip}' sudah digunakan oleh akun lain."
+
         next_password = (
             generate_password_hash(new_password)
             if (new_password or '').strip()
@@ -242,7 +306,7 @@ def update_user(
             ''',
             (
                 (name or '').strip() or existing['name'],
-                (nim_nip or '').strip() or existing['nim_nip'],
+                next_nim_nip,
                 next_role,
                 next_prodi_name,
                 next_prodi_code,
@@ -260,6 +324,54 @@ def update_user(
         return True, f"Data pengguna '{(name or '').strip() or existing['name']}' berhasil diperbarui."
     finally:
         conn.close()
+
+
+def update_user_avatar(user_id: int, raw_bytes: bytes) -> tuple[bool, str]:
+    """Validate and save a per-user profile photo (as a data URI) on the user record."""
+    data_uri, err = encode_avatar_data_uri(raw_bytes)
+    if err or not data_uri:
+        return False, err or "Gagal memproses foto profil."
+
+    conn = get_db()
+    try:
+        existing = conn.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not existing:
+            return False, f"Pengguna #{user_id} tidak ditemukan."
+        conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (data_uri, user_id))
+        conn.commit()
+        return True, f"Foto profil '{existing['name']}' berhasil diperbarui."
+    finally:
+        conn.close()
+
+
+def clear_user_avatar(user_id: int) -> tuple[bool, str]:
+    """Reset a user's profile photo back to empty (default)."""
+    conn = get_db()
+    try:
+        existing = conn.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not existing:
+            return False, f"Pengguna #{user_id} tidak ditemukan."
+        conn.execute("UPDATE users SET avatar = NULL WHERE id = ?", (user_id,))
+        conn.commit()
+        return True, f"Foto profil '{existing['name']}' berhasil dikosongkan."
+    finally:
+        conn.close()
+
+
+def apply_avatar_form_action(
+    user_id: int,
+    file_storage=None,
+    clear_flag: bool = False,
+) -> tuple[bool, str | None]:
+    """Handle optional avatar upload or clear action from an admin/master edit form."""
+    if file_storage and getattr(file_storage, 'filename', ''):
+        raw_bytes = file_storage.read(MAX_AVATAR_BYTES + 1)
+        ok, msg = update_user_avatar(user_id, raw_bytes)
+        return ok, msg
+    if clear_flag:
+        ok, msg = clear_user_avatar(user_id)
+        return ok, msg
+    return True, None
 
 
 def delete_user(user_id: int) -> tuple[bool, str]:

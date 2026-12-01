@@ -26,18 +26,13 @@
                 </div>
             </div>
 
-            <div class="alert alert-info" role="alert" style="font-size:13px;">
-                <strong><i class="fa fa-info-circle"></i> Tugas &amp; Wewenang Dosen Pengampu (FR-10, FR-11, FR-12 &amp; SD-03):</strong>
-                <ul style="margin-top:5px; margin-bottom:0; padding-left:20px;">
-                    <li><b>FR-10:</b> Mengonfirmasi kesediaan mengajar pada kelas mata kuliah yang ditugaskan oleh Program Studi.</li>
-                    <li><b>FR-11 / SD-03:</b> Mengonfirmasi kesediaan mengajar <b>kelas dispensasi (&lt; 10 peserta)</b> apabila diajukan oleh Program Studi.</li>
-                    <li><b>FR-12:</b> Melihat jadwal mengajar definitif dan daftar mahasiswa peserta resmi yang <b>telah melunasi tagihan VA</b>.</li>
-                </ul>
+            <div class="alert alert-info" role="alert" style="font-size:12.5px;">
+                <strong><i class="fa fa-info-circle"></i> Panduan Dosen Pengampu:</strong>
+                Konfirmasi kesediaan mengajar (reguler maupun kelas dispensasi &lt; 10 peserta), lalu pantau daftar peserta resmi yang sudah lunas VA.
             </div>
 
-            <!-- 1. FR-10 & FR-11: DAFTAR MATA KULIAH PENUGASAN & KONFIRMASI -->
-            <h5 style="font-weight:700; color:#212529; margin-top:25px;">
-                1. Penugasan Mengajar &amp; Konfirmasi Kelas Dispensasi (FR-10 &amp; FR-11)
+            <h5 style="font-weight:700; color:#212529; margin-top:20px;">
+                1. Penugasan Mengajar &amp; Konfirmasi Kelas Dispensasi
             </h5>
 
             <div class="table-responsive">
@@ -51,7 +46,7 @@
                             <th>Jadwal &amp; Ruang Luring</th>
                             <th class="text-center" style="width: 115px;">Disetujui DPA / Kuota</th>
                             <th class="text-center" style="width: 135px;">Status Kelas Prodi</th>
-                            <th class="text-center" style="width: 240px;">Konfirmasi Dosen (FR-10 / FR-11)</th>
+                            <th class="text-center" style="width: 240px;">Konfirmasi Dosen</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -100,7 +95,7 @@
                             </td>
                             <td class="text-center">
                                 <div style="margin-bottom:6px;">
-                                    <span style="font-size:11px; font-weight:bold; color:#444;">Kesediaan Mengajar (FR-10):</span><br>
+                                    <span style="font-size:11px; font-weight:bold; color:#444;">Kesediaan Mengajar:</span><br>
                                     {% if c.lecturer_agreed == 1 %}
                                         <span class="label label-success"><i class="fa fa-check"></i> Bersedia Mengajar</span>
                                     {% elif c.lecturer_agreed == -1 %}
@@ -147,10 +142,9 @@
                 </table>
             </div>
 
-            <!-- 2. FR-12: JADWAL DEFINITIF & DAFTAR MAHASISWA RESMI LUNAS -->
             <div class="clearfix" style="margin-top:30px; margin-bottom:8px;">
                 <h5 id="roster" style="font-weight:700; color:#212529; margin:0; display:inline-block;">
-                    2. Jadwal Mengajar Definitif &amp; Daftar Peserta Resmi Lunas (FR-12)
+                    2. Jadwal Mengajar Definitif &amp; Daftar Peserta Resmi Lunas
                 </h5>
                 <a href="/dosen/penilaian" class="btn btn-sm btn-primary pull-right" style="font-weight:700;">
                     <i class="fa fa-pencil"></i> Buka Lembar Penilaian &amp; Kirim Nilai SA &rarr;

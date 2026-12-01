@@ -21,16 +21,16 @@ def login():
     next_url = request.args.get('next') or request.form.get('next') or ''
 
     if request.method == 'POST':
-        identifier = request.form.get('identifier', '')
+        nim_nip = request.form.get('nim_nip', '')
         password = request.form.get('password', '')
-        user, error = authenticate_user(identifier, password)
+        user, error = authenticate_user(nim_nip, password)
 
         if error or not user:
             flash(error or "Login gagal.", "danger")
             return render_template(
                 'login.html',
                 next_url=next_url,
-                last_identifier=identifier,
+                last_nim=nim_nip,
             )
 
         session.clear()
@@ -48,7 +48,7 @@ def login():
     return render_template(
         'login.html',
         next_url=next_url,
-        last_identifier='',
+        last_nim='',
     )
 
 

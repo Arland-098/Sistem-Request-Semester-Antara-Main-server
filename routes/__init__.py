@@ -9,11 +9,13 @@ from routes.mahasiswa import mahasiswa_bp
 from routes.main import main_bp
 from routes.master import master_bp
 from routes.prodi import prodi_bp
+from routes.profile import profile_bp
 
 
 def register_blueprints(app: Flask) -> None:
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(profile_bp)
     app.register_blueprint(mahasiswa_bp)
     app.register_blueprint(dpa_bp)
     app.register_blueprint(dosen_bp)

@@ -279,10 +279,10 @@ def confirm_lecturer_teaching(course_id: int, agreed: bool) -> None:
 
 
 def request_class_dispensation(course_id: int) -> tuple[bool, str]:
-    """SD-03 step f: Prodi requests dispensation confirmation from assigned lecturer."""
+    """Prodi requests dispensation confirmation from assigned lecturer."""
     if get_config('registration_status', 'Buka') == 'Buka':
         return False, (
-            "Evaluasi kelas & permintaan dispensasi hanya dapat dilakukan setelah periode pendaftaran ditutup (UC-PRD-07)."
+            "Evaluasi kelas & permintaan dispensasi hanya dapat dilakukan setelah periode pendaftaran ditutup."
         )
 
     conn = get_db()
@@ -427,19 +427,19 @@ def update_course_status(course_id: int, new_status: str) -> tuple[bool, str]:
 
     if new_status in ('Dibuka', 'Dispensasi Buka') and reg_status == 'Buka':
         return False, (
-            "Fungsi penetapan kelas dinonaktifkan sebelum periode pendaftaran ditutup (UC-PRD-07 Eksepsi 1a). "
+            "Fungsi penetapan kelas dinonaktifkan sebelum periode pendaftaran ditutup. "
             "Silakan tutup periode pendaftaran terlebih dahulu."
         )
 
     if new_status == 'Dibuka' and course['approved_count'] < min_quota:
         return False, (
             f"Kelas {course['code']} hanya memiliki {course['approved_count']} pendaftar disetujui DPA "
-            f"(syarat minimal {min_quota} mahasiswa sesuai BR-05). Ajukan dispensasi ke Dosen Pengampu atau batalkan kelas."
+            f"(syarat minimal {min_quota} mahasiswa). Ajukan dispensasi ke Dosen Pengampu atau batalkan kelas."
         )
 
     if new_status == 'Dispensasi Buka' and course['lecturer_dispensation_agreed'] != 1:
         return False, (
-            f"Dosen Pengampu untuk {course['code']} belum mengonfirmasi 'Bersedia' mengajar kelas dispensasi (SD-03)."
+            f"Dosen Pengampu untuk {course['code']} belum mengonfirmasi 'Bersedia' mengajar kelas dispensasi."
         )
 
     conn = get_db()
@@ -469,5 +469,5 @@ def update_course_status(course_id: int, new_status: str) -> tuple[bool, str]:
     if new_status in ('Dibuka', 'Dispensasi Buka', 'Dibatalkan'):
         issued = sync_invoices_for_ready_applications()
 
-    extra = f" ({issued} tagihan Virtual Account mahasiswa diterbitkan otomatis sesuai BR-08.)" if issued else ""
+    extra = f" ({issued} tagihan Virtual Account mahasiswa diterbitkan otomatis.)" if issued else ""
     return True, f"Status kelas {course['code']} berhasil ditetapkan menjadi: {new_status}.{extra}"

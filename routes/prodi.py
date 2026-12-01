@@ -104,7 +104,7 @@ def periode_update():
     if next_status == 'Tutup':
         ready_cnt, under_cnt = close_registration_and_mark_classes()
         flash(
-            f"Periode pendaftaran DITUTUP (Auto-Check 3). {ready_cnt} kelas memenuhi kuota >= 10 dan "
+            f"Periode pendaftaran DITUTUP. {ready_cnt} kelas memenuhi kuota >= 10 dan "
             f"{under_cnt} kelas ditandai Menunggu Kebijakan Prodi.",
             "warning",
         )
@@ -331,7 +331,7 @@ def rekap():
 def tutup():
     ready_cnt, under_cnt = close_registration_and_mark_classes()
     flash(
-        f"Pendaftaran Semester Antara resmi DITUTUP (Auto-Check 3). {ready_cnt} kelas memenuhi kuota minimal 10 "
+        f"Pendaftaran Semester Antara resmi DITUTUP. {ready_cnt} kelas memenuhi kuota minimal 10 "
         f"dan {under_cnt} kelas di bawah 10 pendaftar ditandai Menunggu Kebijakan Prodi.",
         "warning",
     )

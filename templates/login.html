@@ -110,7 +110,7 @@
                     <i class="fa fa-lock"></i> Masuk ke Sistem
                 </h4>
                 <p class="text-muted" style="font-size:12.5px; margin-bottom:20px;">
-                    Silakan masuk menggunakan <b>NIM / NIP / Email</b> dan kata sandi akun Portal Akademik Anda.
+                    Silakan masuk menggunakan <b>NIM / NIP</b> dan kata sandi akun Portal Akademik Anda.
                 </p>
 
                 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -130,12 +130,12 @@
                     {% endif %}
 
                     <div class="form-group">
-                        <label for="identifier" style="font-size:12.5px; font-weight:600; color:#334155;">Username / Email / NIM / NIP</label>
+                        <label for="nim_nip" style="font-size:12.5px; font-weight:600; color:#334155;">NIM / NIP</label>
                         <div class="input-group">
-                            <span class="input-group-addon"><i class="fa fa-user"></i></span>
-                            <input type="text" id="identifier" name="identifier" class="form-control"
-                                   value="{{ last_identifier }}" required autofocus
-                                   placeholder="Masukkan NIM, NIP, atau Email institusi">
+                            <span class="input-group-addon"><i class="fa fa-id-card-o"></i></span>
+                            <input type="text" id="nim_nip" name="nim_nip" class="form-control"
+                                   value="{{ last_nim }}" required autofocus
+                                   placeholder="Masukkan NIM (Mahasiswa) atau NIP (Dosen/Admin)">
                         </div>
                     </div>
 

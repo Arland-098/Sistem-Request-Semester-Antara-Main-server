@@ -63,6 +63,49 @@ body {
     object-fit: cover;
 }
 
+.avatar-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #334155;
+    color: #cbd5e1;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+}
+
+.avatar-placeholder-sm {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    margin-right: 10px;
+}
+
+.avatar-placeholder-md {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+    margin-right: 12px;
+}
+
+.avatar-placeholder-lg {
+    width: 112px;
+    height: 112px;
+    font-size: 46px;
+    background: #e2e8f0;
+    color: #94a3b8;
+    border: 3px solid #cbd5e1;
+}
+
+.avatar-placeholder-xs {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+    background: #e2e8f0;
+    color: #94a3b8;
+    border: 1px solid #cbd5e1;
+}
+
 .role-pill {
     font-size: 10px;
     background: #343a40;

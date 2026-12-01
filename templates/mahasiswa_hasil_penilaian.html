@@ -39,25 +39,25 @@
             <div class="row" style="margin-bottom:18px;">
                 <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
                     <div class="stat-mini-card">
-                        <div class="stat-mini-label">Total MK Dinilai (Sem. 1–5 &amp; SA)</div>
+                        <div class="stat-mini-label">Total MK Dinilai</div>
                         <div class="stat-mini-value">{{ summary.total_graded_courses }}</div>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
                     <div class="stat-mini-card stat-mini-success">
-                        <div class="stat-mini-label">Nilai Di Atas / Sama B (A, B+, B)</div>
+                        <div class="stat-mini-label">Nilai &ge; B</div>
                         <div class="stat-mini-value">{{ summary.above_b_count }}</div>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
                     <div class="stat-mini-card stat-mini-warning">
-                        <div class="stat-mini-label">Nilai Di Bawah B (B- s.d. E)</div>
+                        <div class="stat-mini-label">Nilai &lt; B</div>
                         <div class="stat-mini-value">{{ summary.below_b_count }}</div>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6" style="margin-bottom:8px;">
                     <div class="stat-mini-card {% if summary.sa_failed > 0 %}stat-mini-danger{% elif summary.sa_passed > 0 %}stat-mini-success{% endif %}">
-                        <div class="stat-mini-label">Status SA (Lulus / Gagal / Tunggu)</div>
+                        <div class="stat-mini-label">SA (Lulus / Gagal / Tunggu)</div>
                         <div class="stat-mini-value" style="font-size:18px; padding-top:4px;">
                             <span class="text-success">{{ summary.sa_passed }}</span> /
                             <span class="text-danger">{{ summary.sa_failed }}</span> /
@@ -70,7 +70,7 @@
             <!-- RINGKASAN HASIL PENILAIAN SEMESTER ANTARA AKTIF -->
             <div class="panel panel-default" style="border-left:4px solid #24292e; margin-bottom:20px;">
                 <div class="panel-heading" style="background:#f8f9fa; font-weight:700; color:#212529; font-size:13px;">
-                    <i class="fa fa-trophy text-primary"></i> Hasil Penilaian Semester Antara Anda ({{ active_semester }})
+                    <i class="fa fa-trophy text-primary"></i> Hasil Penilaian Semester Antara
                 </div>
                 <div class="panel-body" style="padding:12px 15px;">
                     {% if sa_items %}
@@ -80,12 +80,12 @@
                                 <tr>
                                     <th class="text-center" style="width:40px;">No</th>
                                     <th style="width:105px;">Kode MK</th>
-                                    <th>Mata Kuliah &amp; Dosen Pengampu</th>
+                                    <th>Mata Kuliah &amp; Dosen</th>
                                     <th class="text-center" style="width:55px;">SKS</th>
                                     <th class="text-center" style="width:95px;">Nilai Angka</th>
                                     <th class="text-center" style="width:90px;">Nilai Huruf</th>
-                                    <th class="text-center" style="width:140px;">Status Kelulusan</th>
-                                    <th>Catatan Dosen Pengampu</th>
+                                    <th class="text-center" style="width:140px;">Status</th>
+                                    <th>Catatan</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -96,7 +96,7 @@
                                     <td>
                                         <b>{{ item.course_name }}</b><br>
                                         <small class="text-muted">
-                                            Paket Sem. {{ item.course_semester }} &bull; {{ item.lecturer_name or '-' }}
+                                            Sem. {{ item.course_semester }} &bull; {{ item.lecturer_name or '-' }}
                                             &bull; {{ item.jenis_pengambilan }}
                                         </small>
                                     </td>
@@ -129,10 +129,8 @@
                                     <td>
                                         {% if item.grade_notes %}
                                             <span style="font-size:12px; color:#333;">{{ item.grade_notes }}</span>
-                                        {% elif item.final_grade %}
-                                            <span class="text-muted" style="font-size:11.5px;">Nilai resmi telah ditetapkan oleh {{ item.grader_name or item.lecturer_name }}.</span>
                                         {% else %}
-                                            <span class="text-muted" style="font-size:11.5px;">Menunggu pengiriman nilai dari Dosen Pengampu MK.</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -142,27 +140,15 @@
                     </div>
                     {% else %}
                     <div class="text-muted" style="font-size:12.5px;">
-                        <i class="fa fa-info-circle"></i> Anda belum memiliki mata kuliah berstatus <b>Terdaftar Resmi (Lunas)</b> pada {{ active_semester }}. Nilai hasil Semester Antara akan otomatis muncul di sini serta pada katalog nilai per semester di bawah setelah Dosen Pengampu mengirimkan penilaian.
+                        Belum ada mata kuliah Semester Antara terdaftar lunas.
                     </div>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- KETENTUAN KONVERSI NILAI -->
-            <div class="alert alert-info" role="alert" style="font-size:12px; line-height:1.6;">
-                <strong><i class="fa fa-bookmark"></i> Skala Konversi Nilai &amp; Kelulusan:</strong>
-                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
-                    {% for row in grade_scale %}
-                    <span class="grade-scale-chip {% if row.status == 'Lulus' %}chip-pass{% else %}chip-fail{% endif %}">
-                        <b>{{ row.range }}</b> = <b>{{ row.letter }}</b> ({{ row.status }})
-                    </span>
-                    {% endfor %}
-                </div>
-            </div>
-
             <!-- FILTER PRODI & ACCORDION ROLL-DOWN / ROLL-UP PER SEMESTER -->
             <h4 style="margin-top:24px; font-weight:700; color:#212529; border-bottom:2px solid #343a40; padding-bottom:8px;">
-                Daftar Mata Kuliah &amp; Nilai per Paket Semester (Semester 1 s.d. 6)
+                Daftar Nilai per Paket Semester
             </h4>
 
             <form class="form-common" method="GET" action="/hasil_penilaian" name="frmProdiNilai">
@@ -288,13 +274,13 @@
                                             {% endif %}
                                         {% elif c.grade_source == 'RIWAYAT' %}
                                             {% if c.final_grade in ['A', 'A-', 'B+', 'B'] %}
-                                                <span class="label label-success"><i class="fa fa-check"></i> Lulus</span>
+                                                <span class="label label-success">Lulus</span>
                                             {% elif c.final_grade == 'B-' %}
-                                                <span class="label label-info"><i class="fa fa-check"></i> Lulus (Di Bawah B)</span>
+                                                <span class="label label-info">Lulus</span>
                                             {% elif c.final_grade in ['C+', 'C'] %}
-                                                <span class="label label-warning"><i class="fa fa-refresh"></i> Lulus &bull; Boleh Perbaikan</span>
+                                                <span class="label label-warning">Boleh Perbaikan</span>
                                             {% else %}
-                                                <span class="label label-danger"><i class="fa fa-exclamation-circle"></i> Tidak Lulus &bull; Perlu Perbaikan</span>
+                                                <span class="label label-danger">Perlu Perbaikan</span>
                                             {% endif %}
                                         {% else %}
                                             <span class="text-muted" style="font-size:11.5px;">Belum Diambil</span>

@@ -133,7 +133,7 @@ def dispensasi(course_id: int):
     confirm_lecturer_dispensation(course_id, agreed)
     status_str = "BERSEDIA MENGAJAR KELAS DISPENSASI" if agreed else "TIDAK BERSEDIA MENGAJAR KELAS DISPENSASI"
     flash(
-        f"Konfirmasi kelas dispensasi berhasil dikirim ke Program Studi: {status_str} (SD-03).",
+        f"Konfirmasi kelas dispensasi berhasil dikirim ke Program Studi: {status_str}.",
         "info",
     )
     return redirect(url_for('dosen.dashboard'))
