@@ -15,6 +15,13 @@ from services import (
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 
+ADMIN_CREATABLE_ROLES = ('keuangan', 'superadmin')
+ADMIN_ROLE_UNITS = {
+    'keuangan': 'Biro Perencanaan & Keuangan',
+    'superadmin': 'Universitas',
+}
+
+
 @admin_bp.route('/users')
 @roles_required('superadmin')
 def users_list():
@@ -27,6 +34,7 @@ def users_list():
         dpas=dpas,
         programs=programs,
         valid_roles=VALID_ROLES,
+        creatable_roles=ADMIN_CREATABLE_ROLES,
         role_labels=ROLE_LABELS,
         active_tab='admin_users',
     )
@@ -35,33 +43,29 @@ def users_list():
 @admin_bp.route('/users/add', methods=['POST'])
 @roles_required('superadmin')
 def users_add():
-    role = request.form.get('role', 'mahasiswa')
-    try:
-        ipk = float(request.form.get('ipk') or 0.0)
-    except (TypeError, ValueError):
-        ipk = 0.0
-    try:
-        semester = int(request.form.get('semester') or 0)
-    except (TypeError, ValueError):
-        semester = 0
-    try:
-        dpa_id = int(request.form.get('dpa_id') or 0) or None
-    except (TypeError, ValueError):
-        dpa_id = None
+    role = (request.form.get('role') or '').strip()
+    if role not in ADMIN_CREATABLE_ROLES:
+        flash(
+            "Penambahan akun di Manajemen Pengguna hanya untuk Bagian Keuangan dan Super Admin. "
+            "Gunakan Master Mahasiswa atau Master Dosen untuk peran akademik.",
+            "danger",
+        )
+        return redirect(url_for('admin.users_list'))
 
+    login_id = (request.form.get('nim_nip') or '').strip()
     success, message = create_user(
-        username=request.form.get('username', ''),
+        username=login_id,
         password=request.form.get('password', ''),
         name=request.form.get('name', ''),
-        nim_nip=request.form.get('nim_nip', ''),
+        nim_nip=login_id,
         role=role,
-        prodi=request.form.get('prodi', 'Teknik Informatika'),
+        prodi=ADMIN_ROLE_UNITS[role],
         email=request.form.get('email', ''),
-        ipk=ipk,
-        semester=semester,
-        dpa_id=dpa_id,
-        prodi_code=request.form.get('prodi_code', '60'),
-        status_sanksi=request.form.get('status_sanksi', 'Aktif Bebas Sanksi'),
+        ipk=0.0,
+        semester=0,
+        dpa_id=None,
+        prodi_code=None,
+        status_sanksi='Aktif Bebas Sanksi',
     )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.users_list'))
@@ -76,16 +80,21 @@ def users_edit(user_id: int):
         flash("Anda tidak dapat menonaktifkan akun Super Admin yang sedang login.", "danger")
         return redirect(url_for('admin.users_list'))
 
-    role = request.form.get('role')
+    role = (request.form.get('role') or '').strip() or None
     if current and current['id'] == user_id and role != 'superadmin':
         flash("Anda tidak dapat menurunkan peran akun Anda sendiri saat sedang login.", "danger")
         return redirect(url_for('admin.users_list'))
+
+    if role in ADMIN_ROLE_UNITS:
+        resolved_prodi = ADMIN_ROLE_UNITS[role]
+    else:
+        resolved_prodi = request.form.get('prodi', '')
 
     success, message = update_user(
         user_id=user_id,
         name=request.form.get('name', ''),
         nim_nip=request.form.get('nim_nip', ''),
-        prodi=request.form.get('prodi', 'Teknik Informatika'),
+        prodi=resolved_prodi,
         email=request.form.get('email', ''),
         role=role,
         new_password=request.form.get('new_password'),

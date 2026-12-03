@@ -965,6 +965,105 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertEqual(self.client.get(f"/profil/foto/{danu['id']}").status_code, 200)
         self._logout()
 
+    def test_admin_users_add_keuangan_superadmin_only_and_auto_unit(self):
+        self._login('superadmin', 'superadmin123')
+
+        # Page still displays all users in the table, while Add modal only allows Keuangan & Super Admin without prodi_code/username fields
+        res_page = self.client.get('/admin/users')
+        self.assertEqual(res_page.status_code, 200)
+        html = res_page.data.decode('utf-8')
+        self.assertIn('IHSAN MUBAROK', html)  # Mahasiswa still visible in RBAC table
+        add_modal_html = html.split('id="addUserModal"', 1)[1]
+        self.assertNotIn('name="prodi_code"', add_modal_html)
+        self.assertNotIn('name="username"', add_modal_html)
+        self.assertIn('value="keuangan"', add_modal_html)
+        self.assertIn('value="superadmin"', add_modal_html)
+        self.assertNotIn('value="mahasiswa"', add_modal_html)
+        self.assertNotIn('value="dosen"', add_modal_html)
+
+        # Reject non-keuangan/non-superadmin roles via POST /admin/users/add
+        for blocked_role in ('mahasiswa', 'dpa', 'dosen', 'prodi'):
+            res_rej = self.client.post(
+                '/admin/users/add',
+                data={
+                    'nim_nip': f'blocked_{blocked_role}',
+                    'name': 'Blocked Account',
+                    'email': f'{blocked_role}@uinjkt.ac.id',
+                    'password': 'secret123',
+                    'role': blocked_role,
+                },
+                follow_redirects=True,
+            )
+            self.assertIn(b'hanya untuk Bagian Keuangan dan Super Admin', res_rej.data)
+            with self.app.app_context():
+                self.assertIsNone(get_user_by_username(f'blocked_{blocked_role}'))
+
+        # Create Bagian Keuangan account -> auto-unit 'Biro Perencanaan & Keuangan' & can login by username
+        res_keu = self.client.post(
+            '/admin/users/add',
+            data={
+                'nim_nip': 'keuangan2',
+                'name': 'Staf Keuangan Baru',
+                'email': 'keuangan2@uinjkt.ac.id',
+                'password': 'keu2password',
+                'role': 'keuangan',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_keu.data)
+        with self.app.app_context():
+            keu2 = get_user_by_username('keuangan2')
+            self.assertIsNotNone(keu2)
+            self.assertEqual(keu2['nim_nip'], 'keuangan2')
+            self.assertEqual(keu2['role'], 'keuangan')
+            self.assertEqual(keu2['prodi'], 'Biro Perencanaan & Keuangan')
+
+        # Create Super Admin account -> auto-unit 'Universitas'
+        res_sa = self.client.post(
+            '/admin/users/add',
+            data={
+                'nim_nip': 'superadmin2',
+                'name': 'Admin Sistem Cadangan',
+                'email': 'superadmin2@uinjkt.ac.id',
+                'password': 'sa2password',
+                'role': 'superadmin',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_sa.data)
+        with self.app.app_context():
+            sa2 = get_user_by_username('superadmin2')
+            self.assertIsNotNone(sa2)
+            self.assertEqual(sa2['nim_nip'], 'superadmin2')
+            self.assertEqual(sa2['role'], 'superadmin')
+            self.assertEqual(sa2['prodi'], 'Universitas')
+
+        # Edit Keuangan account without sending prodi -> unit stays auto-assigned
+        res_edit = self.client.post(
+            f"/admin/users/edit/{keu2['id']}",
+            data={
+                'name': 'Staf Keuangan Senior',
+                'nim_nip': 'keuangan2',
+                'email': 'keuangan2@uinjkt.ac.id',
+                'role': 'keuangan',
+                'is_active': '1',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil diperbarui', res_edit.data)
+        with self.app.app_context():
+            keu2_after = get_user_by_username('keuangan2')
+            self.assertEqual(keu2_after['name'], 'Staf Keuangan Senior')
+            self.assertEqual(keu2_after['prodi'], 'Biro Perencanaan & Keuangan')
+
+        self._logout()
+
+        # Verify newly created Keuangan account can login and access /keuangan/pembayaran
+        res_login_keu2 = self._login('keuangan2', 'keu2password')
+        self.assertEqual(res_login_keu2.status_code, 200)
+        self.assertEqual(self.client.get('/keuangan/pembayaran').status_code, 200)
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

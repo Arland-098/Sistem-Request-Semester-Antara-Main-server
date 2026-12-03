@@ -16,7 +16,7 @@
 
             <div style="margin-bottom: 15px;">
                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addUserModal" style="font-weight:700;">
-                    <i class="fa fa-user-plus"></i> Tambah Pengguna Baru
+                    <i class="fa fa-user-plus"></i> Tambah Akun Keuangan / Super Admin
                 </button>
             </div>
 
@@ -91,7 +91,7 @@
                                                     <div class="row">
                                                         <div class="col-md-6">
                                                             <div class="form-group">
-                                                                <label>NIM / NIP:</label>
+                                                                <label>NIM / NIP / Username:</label>
                                                                 <input type="text" name="nim_nip" class="form-control" value="{{ u.nim_nip }}" required>
                                                             </div>
                                                         </div>
@@ -102,15 +102,15 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div class="form-group">
+                                                    <div class="form-group js-prodi-group" {% if u.role in ('keuangan', 'superadmin') %}style="display:none;"{% endif %}>
                                                         <label>Program Studi / Unit:</label>
-                                                        <input type="text" name="prodi" class="form-control" value="{{ u.prodi }}" required>
+                                                        <input type="text" name="prodi" class="form-control js-prodi-input" value="{{ u.prodi }}" {% if u.role not in ('keuangan', 'superadmin') %}required{% endif %}>
                                                     </div>
                                                     <div class="row">
                                                         <div class="col-md-6">
                                                             <div class="form-group">
                                                                 <label>Peran (Role):</label>
-                                                                <select name="role" class="form-control">
+                                                                <select name="role" class="form-control js-edit-role-select">
                                                                     {% for r in valid_roles %}
                                                                         <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ role_labels.get(r, r) }}</option>
                                                                     {% endfor %}
@@ -162,26 +162,19 @@
                         <form action="/admin/users/add" method="POST">
                             <div class="modal-header" style="background:#2d3136; color:#fff;">
                                 <button type="button" class="close" data-dismiss="modal" style="color:#fff;">&times;</button>
-                                <h4 class="modal-title"><i class="fa fa-user-plus"></i> Tambah Pengguna Baru</h4>
+                                <h4 class="modal-title"><i class="fa fa-user-plus"></i> Tambah Akun Keuangan / Super Admin</h4>
                             </div>
                             <div class="modal-body">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>NIM / NIP (untuk Login):</label>
-                                            <input type="text" name="nim_nip" class="form-control" required placeholder="NIM atau NIP">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Kode Internal (opsional = NIM/NIP):</label>
-                                            <input type="text" name="username" class="form-control" placeholder="Otomatis dari NIM / NIP">
-                                        </div>
-                                    </div>
+                                <p class="text-muted" style="font-size:12px; margin-bottom:14px;">
+                                    Formulir ini khusus untuk membuat akun <b>Bagian Keuangan</b> dan <b>Super Admin</b>. Untuk menambah akun Mahasiswa atau Dosen/DPA/Prodi, gunakan menu <b>Master Mahasiswa</b> atau <b>Master Dosen</b>.
+                                </p>
+                                <div class="form-group">
+                                    <label>NIM / NIP / Username (untuk Login):</label>
+                                    <input type="text" name="nim_nip" class="form-control" required placeholder="Contoh: keuangan2 atau superadmin2">
                                 </div>
                                 <div class="form-group">
                                     <label>Nama Lengkap:</label>
-                                    <input type="text" name="name" class="form-control" required>
+                                    <input type="text" name="name" class="form-control" required placeholder="Nama lengkap pengguna">
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6">
@@ -193,31 +186,17 @@
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label>Password:</label>
-                                            <input type="password" name="password" class="form-control" required>
+                                            <input type="password" name="password" class="form-control" required placeholder="Masukkan password">
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Program Studi / Unit:</label>
-                                            <select name="prodi_code" class="form-control">
-                                                {% for p in programs %}
-                                                    <option value="{{ p.code }}">{{ p.code }} - {{ p.name }}</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Peran (Role):</label>
-                                            <select name="role" class="form-control">
-                                                {% for r in valid_roles %}
-                                                    <option value="{{ r }}">{{ role_labels.get(r, r) }}</option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                    </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Peran (Role):</label>
+                                    <select name="role" class="form-control" required>
+                                        {% for r in creatable_roles %}
+                                            <option value="{{ r }}">{{ role_labels.get(r, r) }}</option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -231,4 +210,24 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    var selects = document.querySelectorAll('.js-edit-role-select');
+    selects.forEach(function(selectEl) {
+        selectEl.addEventListener('change', function() {
+            var form = selectEl.closest('form');
+            if (!form) return;
+            var group = form.querySelector('.js-prodi-group');
+            var input = form.querySelector('.js-prodi-input');
+            if (!group || !input) return;
+            var isNonProdiRole = selectEl.value === 'keuangan' || selectEl.value === 'superadmin';
+            group.style.display = isNonProdiRole ? 'none' : '';
+            input.required = !isNonProdiRole;
+        });
+    });
+})();
+</script>
 {% endblock %}
