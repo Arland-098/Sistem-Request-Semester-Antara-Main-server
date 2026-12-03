@@ -965,6 +965,300 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertEqual(self.client.get(f"/profil/foto/{danu['id']}").status_code, 200)
         self._logout()
 
+    def test_admin_users_add_keuangan_superadmin_only_and_auto_unit(self):
+        self._login('superadmin', 'superadmin123')
+
+        # Page still displays all users in the table, while Add modal only allows Keuangan & Super Admin without prodi_code/username fields
+        res_page = self.client.get('/admin/users')
+        self.assertEqual(res_page.status_code, 200)
+        html = res_page.data.decode('utf-8')
+        self.assertIn('IHSAN MUBAROK', html)  # Mahasiswa still visible in RBAC table
+        add_modal_html = html.split('id="addUserModal"', 1)[1]
+        self.assertNotIn('name="prodi_code"', add_modal_html)
+        self.assertNotIn('name="username"', add_modal_html)
+        self.assertIn('value="keuangan"', add_modal_html)
+        self.assertIn('value="superadmin"', add_modal_html)
+        self.assertNotIn('value="mahasiswa"', add_modal_html)
+        self.assertNotIn('value="dosen"', add_modal_html)
+
+        # Reject non-keuangan/non-superadmin roles via POST /admin/users/add
+        for blocked_role in ('mahasiswa', 'dpa', 'dosen', 'prodi'):
+            res_rej = self.client.post(
+                '/admin/users/add',
+                data={
+                    'nim_nip': f'blocked_{blocked_role}',
+                    'name': 'Blocked Account',
+                    'email': f'{blocked_role}@uinjkt.ac.id',
+                    'password': 'secret123',
+                    'role': blocked_role,
+                },
+                follow_redirects=True,
+            )
+            self.assertIn(b'hanya untuk Bagian Keuangan dan Super Admin', res_rej.data)
+            with self.app.app_context():
+                self.assertIsNone(get_user_by_username(f'blocked_{blocked_role}'))
+
+        # Create Bagian Keuangan account -> auto-unit 'Biro Perencanaan & Keuangan' & can login by username
+        res_keu = self.client.post(
+            '/admin/users/add',
+            data={
+                'nim_nip': 'keuangan2',
+                'name': 'Staf Keuangan Baru',
+                'email': 'keuangan2@uinjkt.ac.id',
+                'password': 'keu2password',
+                'role': 'keuangan',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_keu.data)
+        with self.app.app_context():
+            keu2 = get_user_by_username('keuangan2')
+            self.assertIsNotNone(keu2)
+            self.assertEqual(keu2['nim_nip'], 'keuangan2')
+            self.assertEqual(keu2['role'], 'keuangan')
+            self.assertEqual(keu2['prodi'], 'Biro Perencanaan & Keuangan')
+
+        # Create Super Admin account -> auto-unit 'Universitas'
+        res_sa = self.client.post(
+            '/admin/users/add',
+            data={
+                'nim_nip': 'superadmin2',
+                'name': 'Admin Sistem Cadangan',
+                'email': 'superadmin2@uinjkt.ac.id',
+                'password': 'sa2password',
+                'role': 'superadmin',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil ditambahkan', res_sa.data)
+        with self.app.app_context():
+            sa2 = get_user_by_username('superadmin2')
+            self.assertIsNotNone(sa2)
+            self.assertEqual(sa2['nim_nip'], 'superadmin2')
+            self.assertEqual(sa2['role'], 'superadmin')
+            self.assertEqual(sa2['prodi'], 'Universitas')
+
+        # Edit Keuangan account without sending prodi -> unit stays auto-assigned
+        res_edit = self.client.post(
+            f"/admin/users/edit/{keu2['id']}",
+            data={
+                'name': 'Staf Keuangan Senior',
+                'nim_nip': 'keuangan2',
+                'email': 'keuangan2@uinjkt.ac.id',
+                'role': 'keuangan',
+                'is_active': '1',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'berhasil diperbarui', res_edit.data)
+        with self.app.app_context():
+            keu2_after = get_user_by_username('keuangan2')
+            self.assertEqual(keu2_after['name'], 'Staf Keuangan Senior')
+            self.assertEqual(keu2_after['prodi'], 'Biro Perencanaan & Keuangan')
+
+        self._logout()
+
+        # Verify newly created Keuangan account can login and access /keuangan/pembayaran
+        res_login_keu2 = self._login('keuangan2', 'keu2password')
+        self.assertEqual(res_login_keu2.status_code, 200)
+        self.assertEqual(self.client.get('/keuangan/pembayaran').status_code, 200)
+        self._logout()
+
+    def test_prodi_periode_force_auto_schedule_and_rekap_peserta(self):
+        from services import (
+            get_period_schedule_state,
+            save_auto_registration_schedule,
+            sync_registration_schedule,
+        )
+
+        self._login('prodi', 'prodi123')
+
+        # 1. Rekap Peserta renamed & no longer contains /prodi/tutup or /prodi/buka buttons
+        rekap_html = self.client.get('/prodi/rekap').data.decode('utf-8')
+        self.assertIn('Rekap Peserta', rekap_html)
+        self.assertNotIn('Penutupan &amp; Rekap Peserta', rekap_html)
+        self.assertNotIn('action="/prodi/tutup"', rekap_html)
+        self.assertNotIn('action="/prodi/buka"', rekap_html)
+
+        # 2. Pengaturan Periode hosts Force buttons & Auto WIB schedule form (no duplicate radio buttons)
+        periode_html = self.client.get('/prodi/periode').data.decode('utf-8')
+        self.assertIn('action="/prodi/tutup"', periode_html)
+        self.assertIn('action="/prodi/buka"', periode_html)
+        self.assertIn('action="/prodi/periode/schedule"', periode_html)
+        self.assertNotIn('name="registration_status"', periode_html)
+
+        # 3. Validation rejects auto_close_at <= auto_open_at with warning
+        for bad_open, bad_close in (
+            ('2026-07-10T10:00', '2026-07-10T09:00'),
+            ('2026-07-10T10:00', '2026-07-10T10:00'),
+        ):
+            res_bad = self.client.post(
+                '/prodi/periode/schedule',
+                data={'auto_open_at': bad_open, 'auto_close_at': bad_close},
+                follow_redirects=True,
+            )
+            self.assertIn(b'Waktu tutup otomatis harus lebih dari waktu buka otomatis', res_bad.data)
+
+        # 4. Automatic WIB schedule transitions: before open (Tutup) -> in window (Buka) -> after close (Tutup + mark classes)
+        with self.app.app_context():
+            ok, msg = save_auto_registration_schedule(
+                '2026-07-01T08:00',
+                '2026-07-01T17:00',
+                now=datetime.datetime(2026, 7, 1, 7, 30),
+            )
+            self.assertTrue(ok, msg)
+            self.assertEqual(get_period_schedule_state()['registration_status'], 'Tutup')
+            self.assertEqual(get_period_schedule_state()['period_control_mode'], 'auto')
+
+            # Inside open..close window -> automatically opens
+            self.assertEqual(
+                sync_registration_schedule(now=datetime.datetime(2026, 7, 1, 9, 0)),
+                'Buka',
+            )
+            self.assertEqual(get_period_schedule_state()['registration_status'], 'Buka')
+
+            # Past close_at -> automatically closes & marks under-quota classes
+            self.assertEqual(
+                sync_registration_schedule(now=datetime.datetime(2026, 7, 1, 17, 1)),
+                'Tutup',
+            )
+            state_after_close = get_period_schedule_state()
+            self.assertEqual(state_after_close['registration_status'], 'Tutup')
+            self.assertEqual(state_after_close['auto_close_processed_for'], '2026-07-01T17:00')
+
+        # 5. Force Buka & Force Tutup clear and disable active automatic schedule
+        res_force_open = self.client.post('/prodi/buka', follow_redirects=True)
+        self.assertIn(b'DIBUKA secara paksa', res_force_open.data)
+        with self.app.app_context():
+            st_open = get_period_schedule_state()
+            self.assertEqual(st_open['registration_status'], 'Buka')
+            self.assertEqual(st_open['period_control_mode'], 'manual')
+            self.assertEqual(st_open['auto_open_at'], '')
+            self.assertEqual(st_open['auto_close_at'], '')
+
+        # Re-enable auto schedule then Force Tutup -> clears schedule & closes
+        self.client.post(
+            '/prodi/periode/schedule',
+            data={'auto_open_at': '2026-07-01T08:00', 'auto_close_at': '2026-07-25T23:59'},
+            follow_redirects=True,
+        )
+        res_force_close = self.client.post('/prodi/tutup', follow_redirects=True)
+        self.assertIn(b'resmi DITUTUP', res_force_close.data)
+        with self.app.app_context():
+            st_closed = get_period_schedule_state()
+            self.assertEqual(st_closed['registration_status'], 'Tutup')
+            self.assertEqual(st_closed['period_control_mode'], 'manual')
+            self.assertEqual(st_closed['auto_open_at'], '')
+            self.assertEqual(st_closed['auto_close_at'], '')
+
+        self._logout()
+
+    def test_proposal_and_payment_auto_force_windows_and_student_warnings(self):
+        from services import (
+            get_feature_window_state,
+            save_auto_feature_schedule,
+            sync_feature_schedule,
+        )
+
+        # 1. Prodi /prodi/periode no longer has duplicate registration_start/registration_end date fields
+        self._login('prodi', 'prodi123')
+        periode_html = self.client.get('/prodi/periode').data.decode('utf-8')
+        self.assertNotIn('name="registration_start"', periode_html)
+        self.assertNotIn('name="registration_end"', periode_html)
+        self.assertIn('/prodi/periode/feature/proposal/schedule', periode_html)
+        self.assertIn('/prodi/periode/feature/payment/schedule', periode_html)
+
+        # 2. Validation rejects close <= open for proposal & payment
+        for feat in ('proposal', 'payment'):
+            res_bad = self.client.post(
+                f'/prodi/periode/feature/{feat}/schedule',
+                data={'auto_open_at': '2026-08-10T10:00', 'auto_close_at': '2026-08-10T09:00'},
+                follow_redirects=True,
+            )
+            self.assertIn(b'harus lebih dari waktu buka otomatis', res_bad.data)
+
+        # 3. Set future auto schedule for Usulan MK Baru -> status Tutup (not_started)
+        with self.app.app_context():
+            ok, msg = save_auto_feature_schedule(
+                'proposal',
+                '2099-06-20T08:00',
+                '2099-06-30T23:59',
+                now=datetime.datetime(2026, 12, 3, 10, 0),
+            )
+            self.assertTrue(ok, msg)
+            st = get_feature_window_state('proposal', now=datetime.datetime(2026, 12, 3, 10, 0))
+            self.assertEqual(st['status'], 'Tutup')
+            self.assertEqual(st['reason'], 'not_started')
+
+        # 4. Set future auto schedule for Masa Pembayaran VA -> status Tutup (not_started)
+        with self.app.app_context():
+            ok_p, msg_p = save_auto_feature_schedule(
+                'payment',
+                '2099-07-26T08:00',
+                '2099-08-05T23:59',
+                now=datetime.datetime(2026, 12, 3, 10, 0),
+            )
+            self.assertTrue(ok_p, msg_p)
+            stp = get_feature_window_state('payment', now=datetime.datetime(2026, 12, 3, 10, 0))
+            self.assertEqual(stp['status'], 'Tutup')
+            self.assertEqual(stp['reason'], 'not_started')
+        self._logout()
+
+        # 5. Mahasiswa visiting /usulan sees warning ("belum dibuka"), form is hidden, and POST is rejected
+        self._login('1084729301', 'mhs123')
+        usulan_html = self.client.get('/usulan').data.decode('utf-8')
+        self.assertIn('id="closedProposalWarningBox"', usulan_html)
+        self.assertIn('belum dibuka', usulan_html)
+        self.assertNotIn('Kirim Usulan Mata Kuliah', usulan_html)
+
+        res_post_usulan = self.client.post(
+            '/usulan',
+            data={
+                'course_code': 'TST999',
+                'course_name': 'MK Uji Coba',
+                'sks': '3',
+                'semester_target': '5',
+                'reason': 'Uji blokir jadwal',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'belum dibuka', res_post_usulan.data)
+
+        # Mahasiswa visiting /tagihan sees Masa Pembayaran VA warning ("belum dibuka")
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('id="closedPaymentWarningBox"', tagihan_html)
+        self.assertIn('belum dibuka', tagihan_html)
+        self._logout()
+
+        # 6. Lunas student (Revand) STILL sees Lunas status & Cetak KRS Sah even when Masa Bayar VA is closed
+        self._login('1065829174', 'mhs123')
+        revand_tagihan = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('id="closedPaymentWarningBox"', revand_tagihan)
+        self.assertIn('PEMBAYARAN TELAH LUNAS', revand_tagihan)
+        self.assertIn('/cetak_krs', revand_tagihan)
+        self._logout()
+
+        # 7. Auto window opens when time enters range, and Force Buka/Tutup clears auto schedule
+        with self.app.app_context():
+            self.assertEqual(
+                sync_feature_schedule('proposal', now=datetime.datetime(2099, 6, 25, 12, 0)),
+                'Buka',
+            )
+            self.assertEqual(
+                sync_feature_schedule('payment', now=datetime.datetime(2099, 7, 28, 12, 0)),
+                'Buka',
+            )
+
+        self._login('prodi', 'prodi123')
+        self.client.post('/prodi/periode/feature/proposal/force', data={'status': 'Buka'}, follow_redirects=True)
+        self.client.post('/prodi/periode/feature/payment/force', data={'status': 'Buka'}, follow_redirects=True)
+        with self.app.app_context():
+            self.assertEqual(get_feature_window_state('proposal')['mode'], 'manual')
+            self.assertEqual(get_feature_window_state('proposal')['auto_open_at'], '')
+            self.assertEqual(get_feature_window_state('payment')['mode'], 'manual')
+            self.assertEqual(get_feature_window_state('payment')['auto_open_at'], '')
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

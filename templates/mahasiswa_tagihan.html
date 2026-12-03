@@ -14,6 +14,20 @@
                 Tagihan Virtual Account &amp; Status Pembayaran
             </h4>
 
+            {% if not payment_open %}
+            <div id="closedPaymentWarningBox" class="alert alert-warning" role="alert" style="font-size:13px; border-left:4px solid #d97706;">
+                <strong><i class="fa fa-exclamation-triangle"></i> PERINGATAN:</strong>
+                {% if payment_state.reason == 'not_started' %}
+                    <b>Masa Pembayaran VA</b> belum dibuka.
+                    Jadwal pembayaran: <b>{{ payment_state.auto_open_at.replace('T', ' ') }} WIB</b> s.d. <b>{{ payment_state.auto_close_at.replace('T', ' ') }} WIB</b>.
+                {% elif payment_state.reason == 'ended' %}
+                    <b>Masa Pembayaran VA</b> telah berakhir pada <b>{{ payment_state.auto_close_at.replace('T', ' ') }} WIB</b>.
+                {% else %}
+                    <b>Masa Pembayaran VA</b> saat ini sedang ditutup oleh Program Studi.
+                {% endif %}
+            </div>
+            {% endif %}
+
             {% if not invoice %}
                 <div class="alert alert-info text-center" style="padding: 30px;">
                     <i class="fa fa-info-circle fa-3x" style="color:#6c757d;"></i>
@@ -31,6 +45,14 @@
                     <div style="margin-top:20px;">
                         <a href="/krs" class="btn btn-primary"><i class="fa fa-edit"></i> Periksa Status Pengajuan KRS</a>
                     </div>
+                </div>
+            {% elif not payment_open and invoice.status != 'Lunas' %}
+                <div class="panel panel-default text-center" style="padding: 32px 20px; border-top:3px solid #d97706;">
+                    <i class="fa fa-lock fa-3x" style="color:#94a3b8;"></i>
+                    <h4 style="font-weight:700; color:#334155; margin-top:14px;">Rincian Pembayaran Virtual Account Belum Tersedia</h4>
+                    <p style="color:#64748b; max-width:560px; margin:8px auto 0; font-size:13px;">
+                        Nomor Virtual Account dan instruksi pembayaran akan ditampilkan kembali secara otomatis saat <b>Masa Pembayaran VA</b> dibuka.
+                    </p>
                 </div>
             {% else %}
                 <div class="alert alert-info" role="alert" style="font-size:12.5px;">

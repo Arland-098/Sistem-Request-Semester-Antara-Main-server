@@ -6,7 +6,6 @@ from routes.decorators import get_logged_in_user, roles_required
 from services import (
     add_course,
     add_equivalence,
-    close_registration_and_mark_classes,
     create_announcement,
     delete_announcement,
     delete_course,
@@ -16,10 +15,17 @@ from services import (
     get_equivalences,
     get_lecturers,
     get_official_participants,
+    get_feature_window_state,
+    get_period_schedule_state,
     get_programs,
+    now_wib,
     request_class_dispensation,
     review_course_proposal,
+    save_auto_feature_schedule,
+    save_auto_registration_schedule,
     set_config,
+    set_manual_feature_status,
+    set_manual_registration_status,
     toggle_announcement,
     update_course_details,
     update_course_schedule,
@@ -84,34 +90,70 @@ def pengumuman_delete(ann_id: int):
 @prodi_bp.route('/periode')
 @roles_required('prodi')
 def periode():
-    return render_template('prodi_periode.html', active_tab='prodi_periode')
+    schedule_state = get_period_schedule_state()
+    proposal_state = get_feature_window_state('proposal')
+    payment_state = get_feature_window_state('payment')
+    current_wib_str = now_wib().strftime('%d/%m/%Y %H:%M WIB')
+    return render_template(
+        'prodi_periode.html',
+        period_control_mode=schedule_state['period_control_mode'],
+        auto_open_at=schedule_state['auto_open_at'],
+        auto_close_at=schedule_state['auto_close_at'],
+        proposal_state=proposal_state,
+        payment_state=payment_state,
+        current_wib_str=current_wib_str,
+        active_tab='prodi_periode',
+    )
+
+
+@prodi_bp.route('/periode/schedule', methods=['POST'])
+@roles_required('prodi')
+def periode_schedule():
+    open_at = request.form.get('auto_open_at', '')
+    close_at = request.form.get('auto_close_at', '')
+    ok, message = save_auto_registration_schedule(open_at, close_at)
+    flash(message, 'success' if ok else 'danger')
+    return redirect(url_for('prodi.periode'))
+
+
+@prodi_bp.route('/periode/feature/<feature>/force', methods=['POST'])
+@roles_required('prodi')
+def periode_feature_force(feature: str):
+    if feature not in ('proposal', 'payment'):
+        flash("Fitur periode tidak dikenali.", "danger")
+        return redirect(url_for('prodi.periode'))
+    next_status = 'Tutup' if request.form.get('status') == 'Tutup' else 'Buka'
+    set_manual_feature_status(feature, next_status)
+    label = 'Periode Usulan MK Baru' if feature == 'proposal' else 'Masa Pembayaran VA'
+    verb = 'DITUTUP' if next_status == 'Tutup' else 'DIBUKA'
+    flash(
+        f"{label} berhasil {verb} secara paksa (jadwal otomatis dinonaktifkan).",
+        'warning' if next_status == 'Tutup' else 'success',
+    )
+    return redirect(url_for('prodi.periode'))
+
+
+@prodi_bp.route('/periode/feature/<feature>/schedule', methods=['POST'])
+@roles_required('prodi')
+def periode_feature_schedule(feature: str):
+    if feature not in ('proposal', 'payment'):
+        flash("Fitur periode tidak dikenali.", "danger")
+        return redirect(url_for('prodi.periode'))
+    open_at = request.form.get('auto_open_at', '')
+    close_at = request.form.get('auto_close_at', '')
+    ok, message = save_auto_feature_schedule(feature, open_at, close_at)
+    flash(message, 'success' if ok else 'danger')
+    return redirect(url_for('prodi.periode'))
 
 
 @prodi_bp.route('/periode/update', methods=['POST'])
 @roles_required('prodi')
 def periode_update():
     set_config('active_semester', request.form.get('active_semester', 'Semester Antara 2026/2027'))
-    next_status = request.form.get('registration_status', 'Buka')
-    set_config('proposal_start', request.form.get('proposal_start', '2026-06-20'))
-    set_config('proposal_end', request.form.get('proposal_end', '2026-06-30'))
-    set_config('registration_start', request.form.get('registration_start', '2026-07-01'))
-    set_config('registration_end', request.form.get('registration_end', '2026-07-25'))
-    set_config('payment_start', request.form.get('payment_start', '2026-07-26'))
-    set_config('payment_end', request.form.get('payment_end', '2026-08-05'))
     set_config('max_sks', _safe_int(request.form.get('max_sks'), 9))
     set_config('min_quota', _safe_int(request.form.get('min_quota'), 10))
 
-    if next_status == 'Tutup':
-        ready_cnt, under_cnt = close_registration_and_mark_classes()
-        flash(
-            f"Periode pendaftaran DITUTUP. {ready_cnt} kelas memenuhi kuota >= 10 dan "
-            f"{under_cnt} kelas ditandai Menunggu Kebijakan Prodi.",
-            "warning",
-        )
-    else:
-        set_config('registration_status', 'Buka')
-        flash("Pengaturan periode pendaftaran Semester Antara berhasil diperbarui (BUKA).", "success")
-
+    flash("Konfigurasi aturan Semester Antara berhasil disimpan.", "success")
     return redirect(url_for('prodi.periode'))
 
 
@@ -329,21 +371,27 @@ def rekap():
 @prodi_bp.route('/tutup', methods=['POST'])
 @roles_required('prodi')
 def tutup():
-    ready_cnt, under_cnt = close_registration_and_mark_classes()
+    ready_cnt, under_cnt = set_manual_registration_status('Tutup') or (0, 0)
     flash(
-        f"Pendaftaran Semester Antara resmi DITUTUP. {ready_cnt} kelas memenuhi kuota minimal 10 "
-        f"dan {under_cnt} kelas di bawah 10 pendaftar ditandai Menunggu Kebijakan Prodi.",
+        f"Pendaftaran Semester Antara resmi DITUTUP secara paksa (jadwal otomatis dinonaktifkan). "
+        f"{ready_cnt} kelas memenuhi kuota minimal dan "
+        f"{under_cnt} kelas di bawah kuota ditandai Menunggu Kebijakan Prodi.",
         "warning",
     )
-    return redirect(url_for('prodi.monitoring'))
+    if request.form.get('source') == 'monitoring':
+        return redirect(url_for('prodi.monitoring'))
+    return redirect(url_for('prodi.periode'))
 
 
 @prodi_bp.route('/buka', methods=['POST'])
 @roles_required('prodi')
 def buka():
-    set_config('registration_status', 'Buka')
-    flash("Pendaftaran Semester Antara telah DIBUKA kembali.", "success")
-    return redirect(url_for('prodi.rekap'))
+    set_manual_registration_status('Buka')
+    flash(
+        "Pendaftaran Semester Antara telah DIBUKA secara paksa (jadwal otomatis dinonaktifkan).",
+        "success",
+    )
+    return redirect(url_for('prodi.periode'))
 
 
 @prodi_bp.route('/export_csv')

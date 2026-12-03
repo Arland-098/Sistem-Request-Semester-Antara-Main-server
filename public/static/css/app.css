@@ -190,6 +190,15 @@ body {
     padding-left: 20px;
 }
 
+.nav-main-bar ul.nav-menu > li > a .fa,
+.nav-main-bar ul.nav-menu > li .submenu li a .fa {
+    color: inherit;
+}
+
+.dropdown-menu li a .fa.text-muted {
+    color: #777777;
+}
+
 .role-switch-container {
     margin-left: auto;
     display: flex;

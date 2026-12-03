@@ -11,83 +11,181 @@
     <div class="col-lg-12">
         <div class="col-padded">
             <h4 class="page-header">
-                Pengaturan Periode &amp; Kalender Semester Antara
+                Pengaturan Periode &amp; Kontrol Buka / Tutup Semester Antara
             </h4>
 
-            <div class="row" style="margin-top:20px;">
+            <!-- PANEL KHUSUS: KONTROL BUKA / TUTUP PERIODE SA (FORCE & OTOMATIS WIB) -->
+            <div class="panel panel-default" style="border-top: 3px solid #24292e; margin-top: 15px;">
+                <div class="panel-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <span style="font-weight:700;">
+                        <i class="fa fa-power-off"></i> Kontrol Buka / Tutup Periode Semester Antara
+                    </span>
+                    <span class="text-muted" style="font-size:12px;">
+                        <i class="fa fa-clock-o"></i> Waktu Server: <strong>{{ current_wib_str }}</strong>
+                    </span>
+                </div>
+                <div class="panel-body">
+                    <div class="well well-sm" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#f8f9fa; border-color:#e2e8f0; margin-bottom:18px;">
+                        <div>
+                            <div style="font-size:13.5px; font-weight:700; color:#1e293b;">
+                                Status Periode Saat Ini:
+                                {% if reg_status == 'Buka' %}
+                                    <span class="label label-success" style="font-size:12px; margin-left:6px;"><i class="fa fa-unlock"></i> SEDANG DIBUKA</span>
+                                {% else %}
+                                    <span class="label label-danger" style="font-size:12px; margin-left:6px;"><i class="fa fa-lock"></i> DITUTUP</span>
+                                {% endif %}
+                            </div>
+                            <div style="font-size:12px; color:#64748b; margin-top:4px;">
+                                {% if period_control_mode == 'auto' and auto_open_at and auto_close_at %}
+                                    <span class="label label-info">Mode Otomatis (WIB)</span>
+                                    Buka: <strong>{{ auto_open_at.replace('T', ' ') }} WIB</strong> &mdash;
+                                    Tutup: <strong>{{ auto_close_at.replace('T', ' ') }} WIB</strong>
+                                {% else %}
+                                    <span class="label label-default">Mode Manual (Force)</span>
+                                    Status dikendalikan langsung oleh Program Studi.
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <form action="/prodi/buka" method="POST" style="display:inline-block;" onsubmit="return confirm('Paksa BUKA pendaftaran Semester Antara sekarang? Jadwal buka/tutup otomatis yang aktif akan dinonaktifkan dan dikosongkan.')">
+                                <button type="submit" class="btn btn-success btn-sm" style="font-weight:700;" {% if reg_status == 'Buka' and period_control_mode != 'auto' %}disabled{% endif %}>
+                                    <i class="fa fa-unlock"></i> Force Buka Periode SA
+                                </button>
+                            </form>
+                            <form action="/prodi/tutup" method="POST" style="display:inline-block;" onsubmit="return confirm('Paksa TUTUP pendaftaran Semester Antara sekarang? Sistem akan mengunci form KRS, menandai kelas < {{ min_quota }} pendaftar untuk evaluasi Prodi, dan menonaktifkan jadwal otomatis.')">
+                                <button type="submit" class="btn btn-danger btn-sm" style="font-weight:700;" {% if reg_status == 'Tutup' and period_control_mode != 'auto' %}disabled{% endif %}>
+                                    <i class="fa fa-lock"></i> Force Tutup Periode SA
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <h5 style="font-weight:700; color:#1e293b; margin-top:0; margin-bottom:6px;">
+                        <i class="fa fa-calendar-check-o"></i> Jadwal Buka &amp; Tutup Otomatis (Zona Waktu WIB / UTC+7)
+                    </h5>
+                    <p class="text-muted" style="font-size:12px; margin-bottom:14px;">
+                        Atur tanggal dan jam buka serta tutup otomatis. Sistem akan membuka pendaftaran secara otomatis saat mencapai <b>Waktu Buka</b> dan menutup serta mengunci KRS saat mencapai <b>Waktu Tutup</b>. Menekan tombol <b>Force</b> akan menonaktifkan jadwal otomatis ini.
+                    </p>
+
+                    <div class="alert alert-danger js-schedule-warning" style="display:none; font-size:12.5px; padding:10px 14px;">
+                        <i class="fa fa-exclamation-triangle"></i> <strong>Peringatan:</strong> Waktu tutup otomatis harus lebih dari waktu buka otomatis.
+                    </div>
+
+                    <form class="js-auto-schedule-form" action="/prodi/periode/schedule" method="POST">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="auto_open_at">Waktu Buka Otomatis (WIB):</label>
+                                    <input type="datetime-local" id="auto_open_at" name="auto_open_at" class="form-control js-open-input" value="{{ auto_open_at }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="auto_close_at">Waktu Tutup Otomatis (WIB):</label>
+                                    <input type="datetime-local" id="auto_close_at" name="auto_close_at" class="form-control js-close-input" value="{{ auto_close_at }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label class="hidden-xs hidden-sm">&nbsp;</label>
+                                    <button type="submit" class="btn btn-primary btn-block" style="font-weight:700;">
+                                        <i class="fa fa-clock-o"></i> Aktifkan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- PANEL 2 & 3: KONTROL USULAN MK BARU & MASA BAYAR VA -->
+            <div class="row" style="margin-top:15px;">
+                {% for feat_key, feat_state, feat_icon, feat_desc in [
+                    ('proposal', proposal_state, 'fa-lightbulb-o', 'Mengatur kapan mahasiswa boleh mengirim usulan mata kuliah baru & lintas Prodi.'),
+                    ('payment', payment_state, 'fa-credit-card', 'Mengatur kapan rincian nomor VA & instruksi pembayaran dibuka bagi mahasiswa.')
+                ] %}
+                <div class="col-md-6">
+                    <div class="panel panel-default" style="border-top: 3px solid #343a40;">
+                        <div class="panel-heading" style="font-weight:700;">
+                            <i class="fa {{ feat_icon }}"></i> {{ feat_state.label }}
+                        </div>
+                        <div class="panel-body">
+                            <div class="well well-sm" style="background:#f8f9fa; border-color:#e2e8f0; margin-bottom:14px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                    <div>
+                                        <span style="font-weight:700; font-size:12.5px;">Status:</span>
+                                        {% if feat_state.status == 'Buka' %}
+                                            <span class="label label-success" style="font-size:11px; margin-left:4px;"><i class="fa fa-unlock"></i> DIBUKA</span>
+                                        {% else %}
+                                            <span class="label label-danger" style="font-size:11px; margin-left:4px;"><i class="fa fa-lock"></i> DITUTUP</span>
+                                        {% endif %}
+                                    </div>
+                                    <div style="display:flex; gap:6px;">
+                                        <form action="/prodi/periode/feature/{{ feat_key }}/force" method="POST" style="display:inline-block;">
+                                            <input type="hidden" name="status" value="Buka">
+                                            <button type="submit" class="btn btn-success btn-xs" style="font-weight:700;" {% if feat_state.status == 'Buka' and feat_state.mode != 'auto' %}disabled{% endif %}>
+                                                <i class="fa fa-unlock"></i> Force Buka
+                                            </button>
+                                        </form>
+                                        <form action="/prodi/periode/feature/{{ feat_key }}/force" method="POST" style="display:inline-block;">
+                                            <input type="hidden" name="status" value="Tutup">
+                                            <button type="submit" class="btn btn-danger btn-xs" style="font-weight:700;" {% if feat_state.status == 'Tutup' and feat_state.mode != 'auto' %}disabled{% endif %}>
+                                                <i class="fa fa-lock"></i> Force Tutup
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div style="font-size:11.5px; color:#64748b; margin-top:6px;">
+                                    {% if feat_state.mode == 'auto' and feat_state.auto_open_at and feat_state.auto_close_at %}
+                                        <span class="label label-info">Otomatis WIB</span>
+                                        {{ feat_state.auto_open_at.replace('T', ' ') }} s.d. {{ feat_state.auto_close_at.replace('T', ' ') }} WIB
+                                    {% else %}
+                                        <span class="label label-default">Mode Manual</span> {{ feat_desc }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="alert alert-danger js-schedule-warning" style="display:none; font-size:12px; padding:8px 12px;">
+                                <i class="fa fa-exclamation-triangle"></i> <strong>Peringatan:</strong> Waktu tutup otomatis harus lebih dari waktu buka otomatis.
+                            </div>
+
+                            <form class="js-auto-schedule-form" action="/prodi/periode/feature/{{ feat_key }}/schedule" method="POST">
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <div class="form-group">
+                                            <label style="font-size:12px;">Waktu Buka Otomatis (WIB):</label>
+                                            <input type="datetime-local" name="auto_open_at" class="form-control input-sm js-open-input" value="{{ feat_state.auto_open_at }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="form-group">
+                                            <label style="font-size:12px;">Waktu Tutup Otomatis (WIB):</label>
+                                            <input type="datetime-local" name="auto_close_at" class="form-control input-sm js-close-input" value="{{ feat_state.auto_close_at }}" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm btn-block" style="font-weight:700;">
+                                    <i class="fa fa-clock-o"></i> Aktifkan Jadwal Otomatis {{ feat_state.label }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="row" style="margin-top:10px;">
                 <div class="col-md-7">
                     <div class="panel panel-default" style="border-top: 3px solid #343a40;">
                         <div class="panel-heading" style="font-weight:700;">
-                            <i class="fa fa-sliders"></i> Konfigurasi Periode Akademik
+                            <i class="fa fa-sliders"></i> Aturan &amp; Identitas Semester Antara
                         </div>
                         <div class="panel-body">
                             <form action="/prodi/periode/update" method="POST">
                                 <div class="form-group">
                                     <label>Nama Semester Aktif:</label>
                                     <input type="text" name="active_semester" class="form-control" value="{{ active_semester }}" required>
-                                </div>
-
-                                <div class="form-group">
-                                    <label>Status Periode Pendaftaran KRS Mahasiswa:</label>
-                                    <div class="radio">
-                                        <label>
-                                            <input type="radio" name="registration_status" value="Buka" {% if reg_status == 'Buka' %}checked{% endif %}>
-                                            <span class="label label-success" style="font-size:12px;"><i class="fa fa-check"></i> BUKA (Pendaftaran Aktif)</span>
-                                            &mdash; Mahasiswa dapat mengisi/mengubah KRS &amp; diverifikasi DPA.
-                                        </label>
-                                    </div>
-                                    <div class="radio">
-                                        <label>
-                                            <input type="radio" name="registration_status" value="Tutup" {% if reg_status == 'Tutup' %}checked{% endif %}>
-                                            <span class="label label-danger" style="font-size:12px;"><i class="fa fa-lock"></i> TUTUP</span>
-                                            &mdash; Mengunci formulir KRS &amp; memulai evaluasi kuota kelas.
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Mulai Usulan MK Baru:</label>
-                                            <input type="date" name="proposal_start" class="form-control" value="{{ proposal_start }}" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Akhir Usulan MK Baru:</label>
-                                            <input type="date" name="proposal_end" class="form-control" value="{{ proposal_end }}" required>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Mulai Pendaftaran KRS:</label>
-                                            <input type="date" name="registration_start" class="form-control" value="{{ reg_start }}" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Akhir Pendaftaran KRS:</label>
-                                            <input type="date" name="registration_end" class="form-control" value="{{ reg_end }}" required>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Mulai Masa Bayar VA:</label>
-                                            <input type="date" name="payment_start" class="form-control" value="{{ payment_start }}" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label>Batas Akhir Bayar:</label>
-                                            <input type="date" name="payment_end" class="form-control" value="{{ payment_end }}" required>
-                                        </div>
-                                    </div>
                                 </div>
 
                                 <div class="row">
@@ -113,7 +211,7 @@
 
                                 <hr>
                                 <button type="submit" class="btn btn-primary" style="font-weight:700;">
-                                    <i class="fa fa-save"></i> Simpan Konfigurasi Periode SA
+                                    <i class="fa fa-save"></i> Simpan Aturan Semester Antara
                                 </button>
                             </form>
                         </div>
@@ -126,10 +224,10 @@
                             <i class="fa fa-calendar-check-o"></i> Ringkasan Alur Semester Antara
                         </div>
                         <div class="panel-body" style="font-size:12px; line-height:1.5;">
-                            <p><b>1. Usulan MK:</b> Prodi umumkan katalog; mahasiswa dapat mengusulkan MK baru/lintas Prodi.</p>
-                            <p><b>2. Pengisian KRS &amp; Verifikasi DPA:</b> Mahasiswa mengisi KRS dan diverifikasi oleh DPA.</p>
+                            <p><b>1. Usulan MK:</b> Prodi umumkan katalog; mahasiswa dapat mengusulkan MK baru/lintas Prodi saat <b>Periode Usulan MK Baru</b> dibuka.</p>
+                            <p><b>2. Pengisian KRS &amp; Verifikasi DPA:</b> Mahasiswa mengisi KRS saat <b>Periode Pendaftaran SA</b> dibuka dan diverifikasi oleh DPA.</p>
                             <p><b>3. Tutup &amp; Evaluasi Kuota:</b> Kelas &ge; {{ min_quota }} mahasiswa ditetapkan <b>Dibuka</b>; &lt; {{ min_quota }} dievaluasi untuk dispensasi atau dibatalkan.</p>
-                            <p style="margin-bottom:0;"><b>4. Tagihan VA &amp; Pelunasan:</b> Tagihan VA terbit setelah kelas dibuka; pelunasan meresmikan kepesertaan.</p>
+                            <p style="margin-bottom:0;"><b>4. Tagihan VA &amp; Pelunasan:</b> Rincian VA &amp; pembayaran aktif saat <b>Masa Pembayaran VA</b> dibuka; pelunasan meresmikan kepesertaan.</p>
                         </div>
                     </div>
                 </div>
@@ -137,4 +235,38 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    var forms = document.querySelectorAll('.js-auto-schedule-form');
+    forms.forEach(function(form) {
+        var openInput = form.querySelector('.js-open-input');
+        var closeInput = form.querySelector('.js-close-input');
+        var panelBody = form.closest('.panel-body');
+        var warnBox = panelBody ? panelBody.querySelector('.js-schedule-warning') : null;
+        if (!openInput || !closeInput || !warnBox) return;
+
+        function validateSchedule() {
+            var openVal = openInput.value;
+            var closeVal = closeInput.value;
+            if (openVal && closeVal && closeVal <= openVal) {
+                warnBox.style.display = 'block';
+                return false;
+            }
+            warnBox.style.display = 'none';
+            return true;
+        }
+
+        openInput.addEventListener('change', validateSchedule);
+        closeInput.addEventListener('change', validateSchedule);
+        form.addEventListener('submit', function(ev) {
+            if (!validateSchedule()) {
+                ev.preventDefault();
+            }
+        });
+    });
+})();
+</script>
 {% endblock %}

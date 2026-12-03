@@ -10,6 +10,7 @@ from services import (
     get_courses_grouped_by_semester,
     get_courses_list,
     get_equivalences,
+    get_feature_window_state,
     get_programs,
     get_student_application,
     get_student_assessment_results,
@@ -33,11 +34,14 @@ def _resolve_student_id() -> int:
     return default_student['id'] if default_student else 1
 
 
+def _is_student_user() -> bool:
+    user = get_logged_in_user()
+    return bool(user and normalize_role(user['role']) == 'mahasiswa')
+
+
 def _is_student_blocked_by_closure() -> bool:
     """Blokir akses form KRS / Usulan khusus untuk Mahasiswa saat periode SA ditutup oleh Prodi."""
-    user = get_logged_in_user()
-    is_student = bool(user and normalize_role(user['role']) == 'mahasiswa')
-    return is_student and get_config('registration_status', 'Buka') != 'Buka'
+    return _is_student_user() and get_config('registration_status', 'Buka') != 'Buka'
 
 
 @mahasiswa_bp.route('/katalog')
@@ -66,11 +70,31 @@ def usulan():
         flash("PERINGATAN: Bukan Periode Mengisi KRS Semester Antara.", "warning")
         return redirect(url_for('main.index'))
 
+    proposal_state = get_feature_window_state('proposal')
+    proposal_open = (proposal_state['status'] == 'Buka') or not _is_student_user()
+
     student_id = _resolve_student_id()
     student = get_user_by_id(student_id)
     programs = get_programs(active_only=True)
 
     if request.method == 'POST':
+        if not proposal_open:
+            if proposal_state['reason'] == 'not_started':
+                flash(
+                    f"PERINGATAN: Fitur Usulan MK Baru belum dibuka "
+                    f"(dibuka mulai {proposal_state['auto_open_at'].replace('T', ' ')} WIB).",
+                    "warning",
+                )
+            elif proposal_state['reason'] == 'ended':
+                flash(
+                    f"PERINGATAN: Periode Usulan MK Baru telah ditutup "
+                    f"(berakhir pada {proposal_state['auto_close_at'].replace('T', ' ')} WIB).",
+                    "warning",
+                )
+            else:
+                flash("PERINGATAN: Fitur Usulan MK Baru sedang ditutup oleh Program Studi.", "warning")
+            return redirect(url_for('mahasiswa.usulan'))
+
         is_cross_prodi = request.form.get('is_cross_prodi') == '1'
         target_prodi_code = (
             request.form.get('target_prodi_code', '55')
@@ -110,6 +134,8 @@ def usulan():
         programs=programs,
         proposals=proposals,
         equivalences=equivalences,
+        proposal_open=proposal_open,
+        proposal_state=proposal_state,
         active_tab='usulan',
     )
 
@@ -221,6 +247,9 @@ def tagihan():
     else:
         student_rate = int(get_config('sks_rate', '220000') or 220000)
 
+    payment_state = get_feature_window_state('payment')
+    payment_open = (payment_state['status'] == 'Buka') or not _is_student_user()
+
     return render_template(
         'mahasiswa_tagihan.html',
         student=student,
@@ -229,6 +258,8 @@ def tagihan():
         items=krs_items,
         student_rate=student_rate,
         student_rumpun=rumpun,
+        payment_open=payment_open,
+        payment_state=payment_state,
         active_tab='tagihan',
     )
 
