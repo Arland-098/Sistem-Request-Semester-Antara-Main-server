@@ -195,6 +195,10 @@ body {
     color: inherit;
 }
 
+.dropdown-menu li a .fa.text-muted {
+    color: #777777;
+}
+
 .role-switch-container {
     margin-left: auto;
     display: flex;

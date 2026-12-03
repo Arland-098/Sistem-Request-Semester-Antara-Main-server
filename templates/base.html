@@ -87,44 +87,44 @@
 
                         {% if current_role in ['mahasiswa', 'superadmin'] %}
                             {% if reg_status == 'Buka' or current_role == 'superadmin' %}
-                            <li><a href="/krs" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil-square-o text-primary" style="width:20px;"></i> Pengisian KRS Semester Antara</a></li>
-                            <li><a href="/usulan" style="padding:8px 16px; color:#333;"><i class="fa fa-lightbulb-o text-muted" style="width:20px;"></i> Usulan MK &amp; Lintas Prodi</a></li>
+                            <li><a href="/krs" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil-square-o text-muted" style="width:20px;"></i> Pengisian KRS Semester Antara</a></li>
+                            <li><a href="/usulan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-lightbulb-o text-muted" style="width:20px;"></i> Usulan MK &amp; Lintas Prodi</a></li>
                             {% endif %}
-                            <li><a href="/katalog" style="padding:8px 16px; color:#333;"><i class="fa fa-book text-muted" style="width:20px;"></i> Katalog Mata Kuliah Dibuka</a></li>
-                            <li><a href="/hasil_penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-graduation-cap text-primary" style="width:20px;"></i> Hasil Penilaian &amp; Nilai SA</a></li>
-                            <li><a href="/tagihan" style="padding:8px 16px; color:#333;"><i class="fa fa-credit-card text-muted" style="width:20px;"></i> Tagihan VA &amp; Status Pengajuan</a></li>
-                            <li><a href="/cetak_krs" target="_blank" style="padding:8px 16px; color:#333;"><i class="fa fa-print text-muted" style="width:20px;"></i> Cetak Kartu Rencana Studi Sah</a></li>
+                            <li><a href="/katalog" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-book text-muted" style="width:20px;"></i> Katalog Mata Kuliah Dibuka</a></li>
+                            <li><a href="/hasil_penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-graduation-cap text-muted" style="width:20px;"></i> Hasil Penilaian &amp; Nilai SA</a></li>
+                            <li><a href="/tagihan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-credit-card text-muted" style="width:20px;"></i> Tagihan VA &amp; Status Pengajuan</a></li>
+                            <li><a href="/cetak_krs" target="_blank" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-print text-muted" style="width:20px;"></i> Cetak Kartu Rencana Studi Sah</a></li>
                         {% endif %}
 
                         {% if current_role in ['dpa', 'superadmin'] %}
-                            <li><a href="/dpa" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-check-square-o text-primary" style="width:20px;"></i> Verifikasi KRS Bimbingan (DPA)</a></li>
+                            <li><a href="/dpa" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-check-square-o text-muted" style="width:20px;"></i> Verifikasi KRS Bimbingan (DPA)</a></li>
                         {% endif %}
 
                         {% if current_role in ['dosen', 'superadmin'] %}
-                            <li><a href="/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-user-md text-primary" style="width:20px;"></i> Kesediaan Mengajar, Dispensasi &amp; Peserta</a></li>
-                            <li><a href="/dosen/penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil text-primary" style="width:20px;"></i> Lembar Penilaian &amp; Kirim Nilai SA</a></li>
+                            <li><a href="/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-user-md text-muted" style="width:20px;"></i> Kesediaan Mengajar, Dispensasi &amp; Peserta</a></li>
+                            <li><a href="/dosen/penilaian" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-pencil text-muted" style="width:20px;"></i> Lembar Penilaian &amp; Kirim Nilai SA</a></li>
                         {% endif %}
 
                         {% if current_role in ['prodi', 'superadmin'] %}
-                            <li><a href="/prodi/pengumuman" style="padding:8px 16px; color:#333;"><i class="fa fa-bullhorn text-muted" style="width:20px;"></i> Pengumuman Resmi SA</a></li>
-                            <li><a href="/prodi/periode" style="padding:8px 16px; color:#333;"><i class="fa fa-clock-o text-muted" style="width:20px;"></i> Pengaturan Periode</a></li>
-                            <li><a href="/prodi/usulan" style="padding:8px 16px; color:#333;"><i class="fa fa-inbox text-muted" style="width:20px;"></i> Usulan MK &amp; Ekuivalensi</a></li>
-                            <li><a href="/prodi/katalog" style="padding:8px 16px; color:#333;"><i class="fa fa-list-alt text-muted" style="width:20px;"></i> Katalog MK &amp; Kuota</a></li>
-                            <li><a href="/prodi/jadwal_ruang" style="padding:8px 16px; color:#333;"><i class="fa fa-building-o text-muted" style="width:20px;"></i> Jadwal &amp; Ruang Luring</a></li>
-                            <li><a href="/prodi/monitoring" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bar-chart text-primary" style="width:20px;"></i> Evaluasi Kuota &amp; Status Kelas</a></li>
-                            <li><a href="/prodi/rekap" style="padding:8px 16px; color:#333;"><i class="fa fa-file-excel-o text-muted" style="width:20px;"></i> Penutupan &amp; Rekap Peserta</a></li>
+                            <li><a href="/prodi/pengumuman" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bullhorn text-muted" style="width:20px;"></i> Pengumuman Resmi SA</a></li>
+                            <li><a href="/prodi/periode" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-clock-o text-muted" style="width:20px;"></i> Pengaturan Periode</a></li>
+                            <li><a href="/prodi/usulan" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-inbox text-muted" style="width:20px;"></i> Usulan MK &amp; Ekuivalensi</a></li>
+                            <li><a href="/prodi/katalog" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-list-alt text-muted" style="width:20px;"></i> Katalog MK &amp; Kuota</a></li>
+                            <li><a href="/prodi/jadwal_ruang" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-building-o text-muted" style="width:20px;"></i> Jadwal &amp; Ruang Luring</a></li>
+                            <li><a href="/prodi/monitoring" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-bar-chart text-muted" style="width:20px;"></i> Evaluasi Kuota &amp; Status Kelas</a></li>
+                            <li><a href="/prodi/rekap" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-file-excel-o text-muted" style="width:20px;"></i> Penutupan &amp; Rekap Peserta</a></li>
                         {% endif %}
 
                         {% if current_role in ['keuangan', 'superadmin'] %}
-                            <li><a href="/keuangan/pembayaran" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-exchange text-primary" style="width:20px;"></i> Tagihan VA, Rekonsiliasi &amp; Expired</a></li>
-                            <li><a href="/keuangan/tarif" style="padding:8px 16px; color:#333;"><i class="fa fa-calculator text-muted" style="width:20px;"></i> Tarif Biaya per SKS</a></li>
+                            <li><a href="/keuangan/pembayaran" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-exchange text-muted" style="width:20px;"></i> Tagihan VA, Rekonsiliasi &amp; Expired</a></li>
+                            <li><a href="/keuangan/tarif" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-calculator text-muted" style="width:20px;"></i> Tarif Biaya per SKS</a></li>
                         {% endif %}
 
                         {% if current_role == 'superadmin' %}
-                            <li><a href="/master/mahasiswa" style="padding:8px 16px; color:#333;"><i class="fa fa-users text-muted" style="width:20px;"></i> Master Mahasiswa &amp; Nilai</a></li>
-                            <li><a href="/master/dosen" style="padding:8px 16px; color:#333;"><i class="fa fa-id-badge text-muted" style="width:20px;"></i> Master Dosen &amp; Prodi</a></li>
-                            <li><a href="/master/prodi" style="padding:8px 16px; color:#333;"><i class="fa fa-university text-muted" style="width:20px;"></i> Master Program Studi</a></li>
-                            <li><a href="/admin/users" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-shield text-primary" style="width:20px;"></i> Manajemen Pengguna &amp; RBAC</a></li>
+                            <li><a href="/master/mahasiswa" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-users text-muted" style="width:20px;"></i> Master Mahasiswa &amp; Nilai</a></li>
+                            <li><a href="/master/dosen" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-id-badge text-muted" style="width:20px;"></i> Master Dosen &amp; Prodi</a></li>
+                            <li><a href="/master/prodi" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-university text-muted" style="width:20px;"></i> Master Program Studi</a></li>
+                            <li><a href="/admin/users" style="padding:8px 16px; font-weight:600; color:#212529;"><i class="fa fa-shield text-muted" style="width:20px;"></i> Manajemen Pengguna &amp; RBAC</a></li>
                         {% endif %}
 
                         <li class="divider" style="margin:4px 0;"></li>
