@@ -1064,6 +1064,95 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertEqual(self.client.get('/keuangan/pembayaran').status_code, 200)
         self._logout()
 
+    def test_prodi_periode_force_auto_schedule_and_rekap_peserta(self):
+        from services import (
+            get_period_schedule_state,
+            save_auto_registration_schedule,
+            sync_registration_schedule,
+        )
+
+        self._login('prodi', 'prodi123')
+
+        # 1. Rekap Peserta renamed & no longer contains /prodi/tutup or /prodi/buka buttons
+        rekap_html = self.client.get('/prodi/rekap').data.decode('utf-8')
+        self.assertIn('Rekap Peserta', rekap_html)
+        self.assertNotIn('Penutupan &amp; Rekap Peserta', rekap_html)
+        self.assertNotIn('action="/prodi/tutup"', rekap_html)
+        self.assertNotIn('action="/prodi/buka"', rekap_html)
+
+        # 2. Pengaturan Periode hosts Force buttons & Auto WIB schedule form (no duplicate radio buttons)
+        periode_html = self.client.get('/prodi/periode').data.decode('utf-8')
+        self.assertIn('action="/prodi/tutup"', periode_html)
+        self.assertIn('action="/prodi/buka"', periode_html)
+        self.assertIn('action="/prodi/periode/schedule"', periode_html)
+        self.assertNotIn('name="registration_status"', periode_html)
+
+        # 3. Validation rejects auto_close_at <= auto_open_at with warning
+        for bad_open, bad_close in (
+            ('2026-07-10T10:00', '2026-07-10T09:00'),
+            ('2026-07-10T10:00', '2026-07-10T10:00'),
+        ):
+            res_bad = self.client.post(
+                '/prodi/periode/schedule',
+                data={'auto_open_at': bad_open, 'auto_close_at': bad_close},
+                follow_redirects=True,
+            )
+            self.assertIn(b'Waktu tutup otomatis harus lebih dari waktu buka otomatis', res_bad.data)
+
+        # 4. Automatic WIB schedule transitions: before open (Tutup) -> in window (Buka) -> after close (Tutup + mark classes)
+        with self.app.app_context():
+            ok, msg = save_auto_registration_schedule(
+                '2026-07-01T08:00',
+                '2026-07-01T17:00',
+                now=datetime.datetime(2026, 7, 1, 7, 30),
+            )
+            self.assertTrue(ok, msg)
+            self.assertEqual(get_period_schedule_state()['registration_status'], 'Tutup')
+            self.assertEqual(get_period_schedule_state()['period_control_mode'], 'auto')
+
+            # Inside open..close window -> automatically opens
+            self.assertEqual(
+                sync_registration_schedule(now=datetime.datetime(2026, 7, 1, 9, 0)),
+                'Buka',
+            )
+            self.assertEqual(get_period_schedule_state()['registration_status'], 'Buka')
+
+            # Past close_at -> automatically closes & marks under-quota classes
+            self.assertEqual(
+                sync_registration_schedule(now=datetime.datetime(2026, 7, 1, 17, 1)),
+                'Tutup',
+            )
+            state_after_close = get_period_schedule_state()
+            self.assertEqual(state_after_close['registration_status'], 'Tutup')
+            self.assertEqual(state_after_close['auto_close_processed_for'], '2026-07-01T17:00')
+
+        # 5. Force Buka & Force Tutup clear and disable active automatic schedule
+        res_force_open = self.client.post('/prodi/buka', follow_redirects=True)
+        self.assertIn(b'DIBUKA secara paksa', res_force_open.data)
+        with self.app.app_context():
+            st_open = get_period_schedule_state()
+            self.assertEqual(st_open['registration_status'], 'Buka')
+            self.assertEqual(st_open['period_control_mode'], 'manual')
+            self.assertEqual(st_open['auto_open_at'], '')
+            self.assertEqual(st_open['auto_close_at'], '')
+
+        # Re-enable auto schedule then Force Tutup -> clears schedule & closes
+        self.client.post(
+            '/prodi/periode/schedule',
+            data={'auto_open_at': '2026-07-01T08:00', 'auto_close_at': '2026-07-25T23:59'},
+            follow_redirects=True,
+        )
+        res_force_close = self.client.post('/prodi/tutup', follow_redirects=True)
+        self.assertIn(b'resmi DITUTUP', res_force_close.data)
+        with self.app.app_context():
+            st_closed = get_period_schedule_state()
+            self.assertEqual(st_closed['registration_status'], 'Tutup')
+            self.assertEqual(st_closed['period_control_mode'], 'manual')
+            self.assertEqual(st_closed['auto_open_at'], '')
+            self.assertEqual(st_closed['auto_close_at'], '')
+
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

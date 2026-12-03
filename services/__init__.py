@@ -1,5 +1,13 @@
 from services.auth_service import authenticate_user, verify_password
-from services.config_service import get_config, set_config
+from services.config_service import (
+    get_config,
+    get_period_schedule_state,
+    now_wib,
+    save_auto_registration_schedule,
+    set_config,
+    set_manual_registration_status,
+    sync_registration_schedule,
+)
 from services.user_service import (
     VALID_GRADES,
     VALID_ROLES,
@@ -85,6 +93,11 @@ __all__ = [
     'PARTNER_BANKS',
     'get_config',
     'set_config',
+    'now_wib',
+    'get_period_schedule_state',
+    'sync_registration_schedule',
+    'set_manual_registration_status',
+    'save_auto_registration_schedule',
     'get_user_by_id',
     'get_user_by_username',
     'get_users_by_role',

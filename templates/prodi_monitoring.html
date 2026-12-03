@@ -22,6 +22,7 @@
                 <strong><i class="fa fa-lock"></i> Evaluasi Terkunci Selama Pendaftaran Dibuka:</strong>
                 Penetapan status kelas dan permintaan dispensasi hanya dapat dilakukan setelah pendaftaran resmi <b>Ditutup</b>.
                 <form action="/prodi/tutup" method="POST" style="margin-top:10px;" onsubmit="return confirm('Tutup periode pendaftaran sekarang dan tandai kelas < {{ min_quota }} pendaftar untuk evaluasi Prodi?')">
+                    <input type="hidden" name="source" value="monitoring">
                     <button type="submit" class="btn btn-sm btn-danger" style="font-weight:700;">
                         <i class="fa fa-lock"></i> Tutup Pendaftaran Sekarang &amp; Mulai Evaluasi Kuota
                     </button>
