@@ -1153,6 +1153,112 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         self._logout()
 
+    def test_proposal_and_payment_auto_force_windows_and_student_warnings(self):
+        from services import (
+            get_feature_window_state,
+            save_auto_feature_schedule,
+            sync_feature_schedule,
+        )
+
+        # 1. Prodi /prodi/periode no longer has duplicate registration_start/registration_end date fields
+        self._login('prodi', 'prodi123')
+        periode_html = self.client.get('/prodi/periode').data.decode('utf-8')
+        self.assertNotIn('name="registration_start"', periode_html)
+        self.assertNotIn('name="registration_end"', periode_html)
+        self.assertIn('/prodi/periode/feature/proposal/schedule', periode_html)
+        self.assertIn('/prodi/periode/feature/payment/schedule', periode_html)
+
+        # 2. Validation rejects close <= open for proposal & payment
+        for feat in ('proposal', 'payment'):
+            res_bad = self.client.post(
+                f'/prodi/periode/feature/{feat}/schedule',
+                data={'auto_open_at': '2026-08-10T10:00', 'auto_close_at': '2026-08-10T09:00'},
+                follow_redirects=True,
+            )
+            self.assertIn(b'harus lebih dari waktu buka otomatis', res_bad.data)
+
+        # 3. Set future auto schedule for Usulan MK Baru -> status Tutup (not_started)
+        with self.app.app_context():
+            ok, msg = save_auto_feature_schedule(
+                'proposal',
+                '2099-06-20T08:00',
+                '2099-06-30T23:59',
+                now=datetime.datetime(2026, 12, 3, 10, 0),
+            )
+            self.assertTrue(ok, msg)
+            st = get_feature_window_state('proposal', now=datetime.datetime(2026, 12, 3, 10, 0))
+            self.assertEqual(st['status'], 'Tutup')
+            self.assertEqual(st['reason'], 'not_started')
+
+        # 4. Set future auto schedule for Masa Pembayaran VA -> status Tutup (not_started)
+        with self.app.app_context():
+            ok_p, msg_p = save_auto_feature_schedule(
+                'payment',
+                '2099-07-26T08:00',
+                '2099-08-05T23:59',
+                now=datetime.datetime(2026, 12, 3, 10, 0),
+            )
+            self.assertTrue(ok_p, msg_p)
+            stp = get_feature_window_state('payment', now=datetime.datetime(2026, 12, 3, 10, 0))
+            self.assertEqual(stp['status'], 'Tutup')
+            self.assertEqual(stp['reason'], 'not_started')
+        self._logout()
+
+        # 5. Mahasiswa visiting /usulan sees warning ("belum dibuka"), form is hidden, and POST is rejected
+        self._login('1084729301', 'mhs123')
+        usulan_html = self.client.get('/usulan').data.decode('utf-8')
+        self.assertIn('id="closedProposalWarningBox"', usulan_html)
+        self.assertIn('belum dibuka', usulan_html)
+        self.assertNotIn('Kirim Usulan Mata Kuliah', usulan_html)
+
+        res_post_usulan = self.client.post(
+            '/usulan',
+            data={
+                'course_code': 'TST999',
+                'course_name': 'MK Uji Coba',
+                'sks': '3',
+                'semester_target': '5',
+                'reason': 'Uji blokir jadwal',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'belum dibuka', res_post_usulan.data)
+
+        # Mahasiswa visiting /tagihan sees Masa Pembayaran VA warning ("belum dibuka")
+        tagihan_html = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('id="closedPaymentWarningBox"', tagihan_html)
+        self.assertIn('belum dibuka', tagihan_html)
+        self._logout()
+
+        # 6. Lunas student (Revand) STILL sees Lunas status & Cetak KRS Sah even when Masa Bayar VA is closed
+        self._login('1065829174', 'mhs123')
+        revand_tagihan = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('id="closedPaymentWarningBox"', revand_tagihan)
+        self.assertIn('PEMBAYARAN TELAH LUNAS', revand_tagihan)
+        self.assertIn('/cetak_krs', revand_tagihan)
+        self._logout()
+
+        # 7. Auto window opens when time enters range, and Force Buka/Tutup clears auto schedule
+        with self.app.app_context():
+            self.assertEqual(
+                sync_feature_schedule('proposal', now=datetime.datetime(2099, 6, 25, 12, 0)),
+                'Buka',
+            )
+            self.assertEqual(
+                sync_feature_schedule('payment', now=datetime.datetime(2099, 7, 28, 12, 0)),
+                'Buka',
+            )
+
+        self._login('prodi', 'prodi123')
+        self.client.post('/prodi/periode/feature/proposal/force', data={'status': 'Buka'}, follow_redirects=True)
+        self.client.post('/prodi/periode/feature/payment/force', data={'status': 'Buka'}, follow_redirects=True)
+        with self.app.app_context():
+            self.assertEqual(get_feature_window_state('proposal')['mode'], 'manual')
+            self.assertEqual(get_feature_window_state('proposal')['auto_open_at'], '')
+            self.assertEqual(get_feature_window_state('payment')['mode'], 'manual')
+            self.assertEqual(get_feature_window_state('payment')['auto_open_at'], '')
+        self._logout()
+
 
 if __name__ == '__main__':
     unittest.main()

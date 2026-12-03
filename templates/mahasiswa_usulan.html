@@ -12,10 +12,28 @@
         <div class="col-padded">
             <h4 class="page-header clearfix">
                 Usulan Pembukaan Mata Kuliah Baru &amp; Lintas Program Studi
-                <span class="pull-right label label-info" style="font-size:12px;">
-                    Periode Usulan: {{ proposal_start }} s.d. {{ proposal_end }}
+                <span class="pull-right label {% if proposal_open %}label-success{% else %}label-danger{% endif %}" style="font-size:12px;">
+                    {% if proposal_state.mode == 'auto' and proposal_state.auto_open_at and proposal_state.auto_close_at %}
+                        Periode Usulan: {{ proposal_state.auto_open_at.replace('T', ' ') }} s.d. {{ proposal_state.auto_close_at.replace('T', ' ') }} WIB
+                    {% else %}
+                        Status Usulan MK: {{ proposal_state.status }}
+                    {% endif %}
                 </span>
             </h4>
+
+            {% if not proposal_open %}
+            <div id="closedProposalWarningBox" class="alert alert-warning" role="alert" style="font-size:13px; border-left:4px solid #d97706;">
+                <strong><i class="fa fa-exclamation-triangle"></i> PERINGATAN:</strong>
+                {% if proposal_state.reason == 'not_started' %}
+                    Fitur <b>Usulan Mata Kuliah Baru</b> belum dibuka.
+                    Jadwal buka: <b>{{ proposal_state.auto_open_at.replace('T', ' ') }} WIB</b> s.d. <b>{{ proposal_state.auto_close_at.replace('T', ' ') }} WIB</b>.
+                {% elif proposal_state.reason == 'ended' %}
+                    Periode <b>Usulan Mata Kuliah Baru</b> telah berakhir pada <b>{{ proposal_state.auto_close_at.replace('T', ' ') }} WIB</b>.
+                {% else %}
+                    Fitur <b>Usulan Mata Kuliah Baru</b> saat ini sedang ditutup oleh Program Studi.
+                {% endif %}
+            </div>
+            {% endif %}
 
             <div class="row" style="margin-top:20px;">
                 <div class="col-md-5">
@@ -24,6 +42,15 @@
                             <i class="fa fa-plus-circle"></i> Formulir Usulan Mata Kuliah Baru
                         </div>
                         <div class="panel-body">
+                            {% if not proposal_open %}
+                            <div class="text-center text-muted" style="padding:28px 14px;">
+                                <i class="fa fa-lock fa-3x" style="color:#94a3b8;"></i>
+                                <h5 style="font-weight:700; color:#334155; margin-top:12px;">Formulir Usulan MK Sedang Ditutup</h5>
+                                <p style="font-size:12.5px; margin-bottom:0;">
+                                    Pengajuan usulan mata kuliah baru hanya dapat dilakukan selama <b>Periode Usulan MK Baru</b> dibuka oleh Program Studi.
+                                </p>
+                            </div>
+                            {% else %}
                             <form action="/usulan" method="POST">
                                 <div class="form-group">
                                     <label>Jenis Pengusulan:</label>
@@ -103,6 +130,7 @@
                                     <i class="fa fa-paper-plane"></i> Kirim Usulan Mata Kuliah
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

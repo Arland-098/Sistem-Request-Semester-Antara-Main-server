@@ -6,7 +6,7 @@ from config import Config
 from database import init_db
 from routes import register_blueprints
 from routes.decorators import ROLE_LABELS, get_logged_in_user, normalize_role
-from services import PARTNER_BANKS, get_config, sync_registration_schedule
+from services import PARTNER_BANKS, get_config, sync_all_feature_schedules
 
 PUBLIC_ENDPOINTS = {'auth.login', 'auth.logout', 'main.health', 'static'}
 
@@ -35,7 +35,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     def enforce_authentication():
         if request.endpoint in PUBLIC_ENDPOINTS or request.path.startswith('/static/'):
             return None
-        sync_registration_schedule()
+        sync_all_feature_schedules()
         if not get_logged_in_user():
             session.pop('user_id', None)
             flash("Silakan login terlebih dahulu untuk mengakses sistem.", "warning")
@@ -55,6 +55,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
             'avatar_version': lambda av: format(zlib.adler32((av or '').encode('utf-8')), 'x'),
             'active_semester': get_config('active_semester', 'Semester Antara 2026/2027'),
             'reg_status': get_config('registration_status', 'Buka'),
+            'proposal_status': get_config('proposal_status', 'Buka'),
+            'payment_status': get_config('payment_status', 'Buka'),
             'proposal_start': get_config('proposal_start', '2026-06-20'),
             'proposal_end': get_config('proposal_end', '2026-06-30'),
             'reg_start': get_config('registration_start', '2026-07-01'),
