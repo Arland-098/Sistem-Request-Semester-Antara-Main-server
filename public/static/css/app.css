@@ -190,6 +190,11 @@ body {
     padding-left: 20px;
 }
 
+.nav-main-bar ul.nav-menu > li > a .fa,
+.nav-main-bar ul.nav-menu > li .submenu li a .fa {
+    color: inherit;
+}
+
 .role-switch-container {
     margin-left: auto;
     display: flex;
